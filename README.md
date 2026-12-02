@@ -17,6 +17,7 @@ https://samoyedtopa1120-cmd.github.io/topa-homepage/
 - [YouTube](https://www.youtube.com/@Topa1120.channel)
 - [Twitch](https://www.twitch.tv/topa_1120)
 - [X / Twitter](https://x.com/topa1120)
+- [Instagram](https://www.instagram.com/topa._.1120/)
 - [Discord](https://discord.com/invite/Zx7xM9aJVY)
 - [薩摩耶之家（買周邊）](https://samoyedtopa1120-cmd.github.io/topa-store/)
 - [買動漫周邊](https://www.myacg.com.tw/seller_market.php?seller=552667)

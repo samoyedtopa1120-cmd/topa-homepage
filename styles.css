@@ -2406,6 +2406,7 @@ body.modal-open {
 .link-list>.link-youtube { --accent:#e0524a; --tint:#fde6e4; }
 .link-list>.link-twitch { --accent:#8a5cd6; --tint:#efe7fb; }
 .link-list>.link-x { --accent:#2f4a5e; --tint:#e4ebf0; }
+.link-list>.link-instagram { --accent:#c13584; --tint:#f9e2ef; }
 .link-list>.link-discord { --accent:#5b6ee1; --tint:#e6e9fb; }
 .link-list>.link-mail { --accent:#287bb9; --tint:#dfeefa; }
 .link-list>.link-playlist { --accent:#e0628f; --tint:#fde5ee; }
