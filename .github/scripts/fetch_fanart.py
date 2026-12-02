@@ -51,6 +51,8 @@ DISCORD_MARKUP = re.compile(r'<a?:\w+:\d+>|<@[!&]?\d+>|<#\d+>|<t:\d+(?::\w)?>')
 def clean(text: str) -> str:
     text = DISCORD_MARKUP.sub('', text)
     text = re.sub(r'\*\*|__|~~|`', '', text)  # bold, underline, strikethrough, code
+    text = re.sub(r'\\([\\*_~`|>#-])', r'\1', text)  # Discord's backslash escapes: \* means a plain *
+    text = re.sub(r'\\+\s*$', '', text)  # a stray backslash at the end of a line
     return re.sub(r'[ \t\u3000]+', ' ', text).strip()
 
 

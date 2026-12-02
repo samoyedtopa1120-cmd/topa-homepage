@@ -55,6 +55,8 @@ class FanartSyncTests(unittest.TestCase):
         post = parse_post('作品序號: #22\n作品名稱：**雪地多帕**\n作者: 某人')
         self.assertEqual((post['serial'], post['title'], post['artist'], post['client'], post['note']),
                          (22, '雪地多帕', '某人', '', ''))
+        post = parse_post('作品序號：27\n作品名：聖誕耶耶YA！\n作者：兎ビィ\n備註：很有聖誕氛圍～\\\n第二行 \\*不是粗體\\*')
+        self.assertEqual(post['note'], '很有聖誕氛圍～\n第二行 *不是粗體*')
         self.assertIsNone(parse_post('大家晚安～今天也辛苦了'))
         self.assertIsNone(parse_post('作品序號：23\n作品名：沒有作者'))
 
