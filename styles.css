@@ -2588,7 +2588,7 @@ body.modal-open {
   color:var(--deep);
 }
 
-/* Credits: round avatars from each creator's X profile */
+/* Credits: round avatars from each creator's X / Instagram profile */
 .credit-list .credit-person {
   display:flex;
   align-items:center;
@@ -2616,20 +2616,11 @@ body.modal-open {
   height:100%;
   object-fit:cover;
 }
-.credit-avatar.is-empty {
-  color:#9cc8ec;
-}
-.credit-avatar.is-empty .icon {
-  width:28px;
-  height:28px;
-  fill:currentColor;
-  stroke:none;
-}
 .credit-person:hover .credit-avatar {
   rotate:-8deg;
   scale:1.06;
 }
-.credit-list .credit-x {
+.credit-list .credit-link {
   display:inline-flex;
   align-items:center;
   gap:5px;
@@ -2639,11 +2630,11 @@ body.modal-open {
   font-weight:800;
   overflow-wrap:anywhere;
 }
-.credit-x .icon {
+.credit-link .icon {
   width:14px;
   height:14px;
 }
-.credit-x:hover {
+.credit-link:hover {
   color:var(--deep);
   text-decoration:underline;
 }
