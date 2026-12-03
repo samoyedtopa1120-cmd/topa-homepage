@@ -105,7 +105,7 @@ a,button {
   padding:0 42px;
   display:flex;
   align-items:center;
-  gap:34px;
+  gap:28px;
 }
 .brand {
   display:flex;
@@ -193,14 +193,64 @@ html.lang-pending body {
   font-size:13px;
   font-weight:800;
 }
+.header-youtube {
+  padding:9px;
+}
 .header-youtube .icon:last-child {
-  width:16px;
+  display:none;
+}
+.header-youtube .header-label {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip:rect(0 0 0 0);
+  white-space:nowrap;
 }
 .header-youtube:hover {
   background:var(--pale);
 }
 .menu-toggle {
   display:none;
+}
+.header-actions {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex:none;
+}
+.header-pill {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  border:1px solid var(--line);
+  border-radius:30px;
+  padding:9px 15px;
+  font-size:13px;
+  font-weight:800;
+  white-space:nowrap;
+}
+.header-pill .icon {
+  width:19px;
+  height:19px;
+}
+.header-shop {
+  color:#5f9f2f;
+}
+.header-shop:hover {
+  background:#eef7e6;
+  border-color:#c4e2ad;
+}
+.header-donate {
+  --icon-soft:#ffffff59;
+  background:#ff8fb1;
+  border-color:#ff8fb1;
+  color:white;
+  box-shadow:0 4px 12px #ff8fb159;
+}
+.header-donate:hover {
+  background:#f6719b;
+  border-color:#f6719b;
 }
 .hero {
   position:relative;
@@ -1148,6 +1198,19 @@ body.modal-open {
     margin-bottom:20px;
   }
 }
+@media(max-width:1200px) {
+  .header-pill {
+    padding:9px;
+  }
+  .header-pill .header-label {
+    position:absolute;
+    width:1px;
+    height:1px;
+    overflow:hidden;
+    clip:rect(0 0 0 0);
+    white-space:nowrap;
+  }
+}
 @media(max-width:1100px) {
   .header-inner {
     padding:0 26px;
@@ -1155,12 +1218,6 @@ body.modal-open {
   }
   .site-header nav {
     gap:20px;
-  }
-  .header-youtube {
-    padding:9px;
-  }
-  .header-youtube>span,.header-youtube .icon:last-child {
-    display:none;
   }
   .hero-inner {
     gap:38px;
@@ -1225,7 +1282,7 @@ body.modal-open {
   .brand-small {
     font-size:13px;
   }
-  .header-youtube {
+  .header-actions {
     margin-left:auto;
   }
   .site-header nav {
@@ -1374,30 +1431,10 @@ body.modal-open {
     gap:0 28px;
   }
 }
-@media(max-width:620px) {
-  html {
-    scroll-padding-top:84px;
-  }
-  .site-header {
-    height:70px;
-  }
-  .header-inner {
-    padding:0 20px;
-    gap:16px;
-  }
-  .brand img {
-    width:35px;
-    height:35px;
-  }
-  .brand {
-    font-size:25px;
-  }
-  .header-youtube {
-    padding:7px;
-    border:0;
-  }
-  .header-youtube .icon {
-    width:23px;
+/* Up to 1000px the navigation folds into the menu button, so the header keeps room for its buttons. */
+@media(max-width:1000px) {
+  .header-actions {
+    margin-left:auto;
   }
   .menu-toggle {
     display:flex;
@@ -1431,7 +1468,7 @@ body.modal-open {
     position:absolute;
     left:0;
     right:0;
-    top:69px;
+    top:100%;
     background:white;
     border-bottom:1px solid var(--line);
     padding:20px 28px;
@@ -1465,6 +1502,45 @@ body.modal-open {
   .lang-switch button {
     font-size:14px;
     padding:6px 14px;
+  }
+}
+@media(max-width:620px) {
+  html {
+    scroll-padding-top:84px;
+  }
+  .site-header {
+    height:70px;
+  }
+  .header-inner {
+    padding:0 20px;
+    gap:16px;
+  }
+  .brand img {
+    width:35px;
+    height:35px;
+  }
+  .brand {
+    font-size:25px;
+  }
+  .header-youtube {
+    padding:7px;
+    border:0;
+  }
+  .header-actions {
+    gap:4px;
+  }
+  .header-pill {
+    padding:7px;
+  }
+  .header-shop {
+    border:0;
+  }
+  .header-pill .icon {
+    width:21px;
+    height:21px;
+  }
+  .header-youtube .icon {
+    width:23px;
   }
   .hero-inner {
     padding:38px 28px 69px;
@@ -1857,6 +1933,13 @@ body.modal-open {
   }
 }
 @media(max-width:380px) {
+  .header-inner {
+    padding:0 14px;
+    gap:10px;
+  }
+  .brand-small {
+    display:none;
+  }
   .hero-inner {
     grid-template-columns:minmax(0,1fr);
     padding-inline:24px;
@@ -2031,6 +2114,24 @@ body.modal-open {
 }
 .header-youtube:hover .icon:first-child {
   animation:jiggle .7s ease;
+}
+.header-shop:hover .icon {
+  animation:jiggle .7s ease;
+}
+.header-donate .icon {
+  animation:heart-beat 1.6s ease-in-out infinite;
+}
+.header-pill {
+  transition:color .2s,background .2s,border-color .2s,translate .3s var(--bounce);
+}
+.header-pill:hover {
+  translate:0 -2px;
+}
+@keyframes heart-beat {
+  0%,100% { scale:1; }
+  15% { scale:1.22; }
+  30% { scale:1; }
+  45% { scale:1.12; }
 }
 
 /* Hero: drifting blobs and things floating up */
