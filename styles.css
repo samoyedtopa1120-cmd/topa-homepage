@@ -2588,6 +2588,78 @@ body.modal-open {
   color:var(--deep);
 }
 
+/* Credits: round avatars from each creator's X profile */
+.credit-list .credit-person {
+  display:flex;
+  align-items:center;
+  gap:14px;
+  min-width:0;
+}
+.credit-person>div:not(.credit-avatar) {
+  min-width:0;
+}
+.credit-avatar {
+  flex:none;
+  display:grid;
+  place-items:center;
+  width:60px;
+  height:60px;
+  border-radius:50%;
+  border:3px solid white;
+  overflow:hidden;
+  background:var(--pale);
+  box-shadow:0 4px 14px #235c851f;
+  transition:rotate .4s var(--bounce),scale .4s var(--bounce);
+}
+.credit-avatar img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.credit-avatar.is-empty {
+  color:#9cc8ec;
+}
+.credit-avatar.is-empty .icon {
+  width:28px;
+  height:28px;
+  fill:currentColor;
+  stroke:none;
+}
+.credit-person:hover .credit-avatar {
+  rotate:-8deg;
+  scale:1.06;
+}
+.credit-list .credit-x {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  margin-top:3px;
+  color:var(--blue);
+  font-size:12px;
+  font-weight:800;
+  overflow-wrap:anywhere;
+}
+.credit-x .icon {
+  width:14px;
+  height:14px;
+}
+.credit-x:hover {
+  color:var(--deep);
+  text-decoration:underline;
+}
+/* The old single-line credit layout (label and name inline) does not apply to the avatar rows. */
+.credit-list .credit-person>div>span,
+.credit-list .credit-person>div>strong {
+  display:block;
+  margin-right:0;
+}
+@media(max-width:620px) {
+  .credit-avatar {
+    width:52px;
+    height:52px;
+  }
+}
+
 /* Click bursts */
 .burst {
   position:fixed;
