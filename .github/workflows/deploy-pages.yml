@@ -49,6 +49,7 @@ jobs:
         run: |
           python3 -B .github/scripts/test_build_pages.py
           python3 -B .github/scripts/test_fetch_fanart.py
+          python3 -B .github/scripts/test_x_handles.py
 
       - name: Fetch covers and original songs from YouTube
         # A YouTube outage or quota problem must not block deployment: the cards in index.html stay.
@@ -66,8 +67,13 @@ jobs:
           DISCORD_FANART_AUTHOR_IDS: ${{ vars.DISCORD_FANART_AUTHOR_IDS }}
         run: python3 -B .github/scripts/fetch_fanart.py fanart.json fanart-images --known sources/main/index.html
 
+      - name: Check X accounts named in the fan-art credits
+        # Handles whose account X reports as gone are left unlinked. If this check fails, every handle stays linked.
+        continue-on-error: true
+        run: python3 -B .github/scripts/check_x_handles.py x-handles.json sources/main/index.html sources/staging/index.html --fanart fanart.json
+
       - name: Assemble both websites
-        run: python3 -B .github/scripts/build_pages.py sources/main sources/staging _site --videos videos.json --fanart fanart.json --fanart-images fanart-images
+        run: python3 -B .github/scripts/build_pages.py sources/main sources/staging _site --videos videos.json --fanart fanart.json --fanart-images fanart-images --x-handles x-handles.json
 
       - name: Upload combined website
         uses: actions/upload-pages-artifact@v4

@@ -2651,6 +2651,19 @@ body.modal-open {
   }
 }
 
+/* X links in fan-art credits (added at build time for accounts that still exist) */
+.fanart-author .fanart-x {
+  color:var(--blue);
+  font-weight:800;
+  text-decoration:underline;
+  text-decoration-color:#a3cbe6;
+  text-underline-offset:2px;
+}
+.fanart-author .fanart-x:hover {
+  color:var(--deep);
+  text-decoration-color:currentColor;
+}
+
 /* Click bursts */
 .burst {
   position:fixed;

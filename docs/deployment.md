@@ -74,3 +74,12 @@ API 金鑰存放在倉庫的 Settings → Secrets and variables → Actions，�
    - **Secrets** 新增 `DISCORD_BOT_TOKEN`（bot token）。
    - **Variables** 新增 `DISCORD_FANART_CHANNEL_ID`（頻道 ID）與 `DISCORD_FANART_AUTHOR_IDS`（多帕的使用者 ID，只採用多帕發的訊息；有多位可用逗號分隔）。
 5. 到 **Actions → Deploy main and staging to Pages → Run workflow** 手動跑一次，在「Fetch new fan art from the Discord channel」步驟的紀錄確認讀到幾則新作品。
+
+## 二創作者的 X 連結
+
+二創卡片「作者／委託人」裡寫的 `@帳號` 會在部署時自動變成 X 連結，前提是帳號還在：
+
+- `.github/scripts/check_x_handles.py` 會把 index.html（與 Discord 同步來的新作品）裡出現的帳號，逐一透過公開的 FixTweet API（`api.fxtwitter.com`）查詢。x.com 的個人頁需要登入，而且不論帳號是否存在都回 200，所以不能直接用。
+- **帳號存在**（任一次查到）：加上連結。**連續 5 次都回報查無此帳號**（刪除、改名或停權）：只顯示文字、不加連結；這個 API 偶爾會對存在的帳號誤回「查無此人」，所以要重複確認。**查詢本身失敗**（網路、流量限制）：照樣加連結，避免一次查詢失敗就讓所有連結消失一天。
+- 每天的部署都會重查一次，帳號恢復後連結會自動回來。查詢結果寫在 Actions 紀錄的「Check X accounts named in the fan-art credits」步驟裡。
+- 寫法上 `@帳號` 前面不能緊接英數字（像 `Guro@暗月の剣` 的 @ 不算帳號），`@ 帳號` 中間多一個空白也認得。

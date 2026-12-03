@@ -148,6 +148,49 @@ def render_fanart(document: str, items) -> str:
     return document[:open_end] + '\n' + ''.join(cards) + closing_indent + document[end:]
 
 
+# X handles in fan-art credits, e.g. "Guro@暗月の剣（ @guromental ）" → @guromental (the @ inside a name is not one).
+X_HANDLE = re.compile(r'(?<![\w@])@ ?([A-Za-z0-9_]{1,15})(?![\w@])')
+FANART_AUTHOR = re.compile(r'(<p class="fanart-author"[^>]*>)(.*?)(</p>)', re.S)
+
+
+def fanart_handles(document: str):
+    """Every X handle written in the fan-art author lines of a page."""
+    handles = []
+    for match in FANART_AUTHOR.finditer(document):
+        text = html.unescape(re.sub(r'<[^>]+>', '', match[2]))
+        handles += X_HANDLE.findall(text)
+    return handles
+
+
+def link_x_handles(document: str, status=None) -> str:
+    """Turn @handles in fan-art credits into X links.
+
+    status maps lower-case handles to True (account exists), False (X says it does not) or None (could not tell).
+    Only a confirmed False leaves the handle as plain text; without any check result every handle is linked.
+    """
+    status = status or {}
+
+    def link(match):
+        handle = match[1]
+        if status.get(handle.lower()) is False:
+            return match[0]
+        return (f'<a class="fanart-x" href="https://x.com/{handle}" target="_blank" '
+                f'rel="noopener noreferrer">@{handle}</a>')
+
+    def author(match):
+        # Only text between tags is touched, never markup, attributes or text already inside a link.
+        out, inside_link = [], 0
+        for part in re.split(r'(<[^>]+>)', match[2]):
+            if part.startswith('<'):
+                inside_link += 1 if re.match(r'<a\b', part) else -1 if part.startswith('</a') else 0
+                out.append(part)
+            else:
+                out.append(part if inside_link else X_HANDLE.sub(link, part))
+        return match[1] + ''.join(out) + match[3]
+
+    return FANART_AUTHOR.sub(author, document)
+
+
 def sync_stamp(document: str, section_id: str, moment) -> str:
     """Note at the bottom right of an auto-updated section saying when the data was last fetched (Taiwan time)."""
     start = document.find(f'<section id="{section_id}"')
@@ -163,7 +206,7 @@ def sync_stamp(document: str, section_id: str, moment) -> str:
 
 
 def build(main: Path, staging: Path, output: Path, songs=(), fanart=(), fanart_images: Path = None,
-          synced=None) -> None:
+          synced=None, x_status=None) -> None:
     """synced: {"media": datetime, "fanart": datetime} for the sections whose data was fetched this time."""
     synced = synced or {}
     for source in (main, staging):
@@ -175,6 +218,7 @@ def build(main: Path, staging: Path, output: Path, songs=(), fanart=(), fanart_i
         document = render_fanart(render_videos(
             version_assets((source / 'index.html').read_text(encoding='utf-8'), source), songs,
         ), fanart)
+        document = link_x_handles(document, x_status)
         for section_id, moment in synced.items():
             document = sync_stamp(document, section_id, moment)
         return document
@@ -229,6 +273,7 @@ if __name__ == '__main__':
     parser.add_argument('--videos', type=Path, help='videos.json from fetch_videos.py (optional)')
     parser.add_argument('--fanart', type=Path, help='fanart.json from fetch_fanart.py (optional)')
     parser.add_argument('--fanart-images', type=Path, help='folder of images downloaded by fetch_fanart.py')
+    parser.add_argument('--x-handles', type=Path, help='x-handles.json from check_x_handles.py (optional)')
     args = parser.parse_args()
     # A data file exists only when its fetch succeeded; its modification time is the sync time.
     fetched_at = lambda path: datetime.fromtimestamp(path.stat().st_mtime, TAIWAN)
@@ -243,4 +288,11 @@ if __name__ == '__main__':
         fanart = json.loads(args.fanart.read_text(encoding='utf-8'))
         synced['fanart'] = fetched_at(args.fanart)
         print(f'{len(fanart)} fan-art post(s) from Discord.')
-    build(args.main, args.staging, args.output, songs, fanart, args.fanart_images, synced)
+    x_status = None
+    if args.x_handles and args.x_handles.exists():
+        x_status = json.loads(args.x_handles.read_text(encoding='utf-8'))['handles']
+        gone = sorted(handle for handle, ok in x_status.items() if ok is False)
+        print(f'X accounts checked: {len(x_status)}; not linked (not found on X): {", ".join(gone) or "none"}.')
+    else:
+        print('No X account check: every fan-art handle is linked.')
+    build(args.main, args.staging, args.output, songs, fanart, args.fanart_images, synced, x_status)
