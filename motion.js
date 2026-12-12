@@ -133,7 +133,7 @@
   const groups = [
     '.section-head', '.profile-prose > p', '.facts > *', '.lore-grid > article', '.activity-grid > article',
     '.traits-panel > *', '.video-grid > .video-card', '.visual-grid > *', '.timeline > article',
-    '.credit-list > *', '.fanart-grid > .fanart-card', '.link-list > a', '.gallery-more', '.video-more',
+    '.credit-list > *', '.fanart-grid > .fanart-card', '.link-list > a', '.gallery-more', '.video-more', '.shorts-block',
   ];
   const targets = document.querySelectorAll(groups.join(','));
   const observer = new IntersectionObserver((entries) => {

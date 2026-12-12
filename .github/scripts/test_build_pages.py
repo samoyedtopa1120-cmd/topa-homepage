@@ -125,5 +125,24 @@ class BuildPagesTests(unittest.TestCase):
             self.assertFalse((root / 'site').exists())
 
 
+    def test_shorts_become_vertical_cards(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        from build_pages import render_shorts
+        page = '<div id="shorts-row"><!-- shorts:start -->\nold\n<!-- shorts:end --></div>'
+        shorts = [
+            {'id': 'T2rpIPpmVdU', 'title': '【歌ってみた】可愛くてごめん / HoneyWorks | covered by 多帕 Topa'},
+            {'id': 'b1zcwZuvuTc', 'title': '大安森林公園公共鋼琴！ENDLESS RAIN！   #vtuber #cover'},
+            {'id': 'x<y>zzzzzzz', 'title': 'A & <B>'},
+        ]
+        rendered = render_shorts(page, shorts)
+        self.assertNotIn('old', rendered)
+        self.assertIn('href="https://www.youtube.com/shorts/T2rpIPpmVdU" data-video-id="T2rpIPpmVdU" data-short="true"', rendered)
+        self.assertIn('src="https://i.ytimg.com/vi/T2rpIPpmVdU/oardefault.jpg"', rendered)
+        self.assertIn('<h3>可愛くてごめん / HoneyWorks</h3>', rendered)
+        self.assertIn('<h3>大安森林公園公共鋼琴！ENDLESS RAIN！</h3>', rendered)
+        self.assertIn('<h3>A &amp; &lt;B&gt;</h3>', rendered)
+        self.assertNotIn('x<y>', rendered)
+        self.assertEqual(render_shorts(page, []), page)
+
 if __name__ == '__main__':
     unittest.main()

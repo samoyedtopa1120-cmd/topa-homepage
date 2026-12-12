@@ -20,6 +20,8 @@ VIDEOS_TAB = 'UULF' + CHANNEL_ID[2:]
 UPLOADS = 'UU' + CHANNEL_ID[2:]
 API = 'https://www.googleapis.com/youtube/v3/playlistItems'
 RSS = 'https://www.youtube.com/feeds/videos.xml?playlist_id='
+# Topa's 【歌ってみた（Shorts ver.）】 playlist, shown as a row of vertical cards.
+SHORTS_PLAYLIST = 'PLYw3W-AQqDiPCALuh_AeLL4eeeTOwm8oN'
 
 
 def classify(title: str):
@@ -109,17 +111,54 @@ def fetch():
         return from_api(key, UPLOADS)
 
 
+def vertical_thumbnail(video_id: str) -> str:
+    """The Short's 9:16 thumbnail. Some Shorts have no oardefault (YouTube answers 404 with a grey
+    placeholder) but do have oar2; failing both, the 16:9 one is used and cropped by the page."""
+    for name in ('oardefault', 'oar2'):
+        url = f'https://i.ytimg.com/vi/{video_id}/{name}.jpg'
+        try:
+            request = urllib.request.Request(url, method='HEAD', headers={'User-Agent': 'topa-homepage-video-sync'})
+            with urllib.request.urlopen(request, timeout=15) as response:
+                if response.status == 200:
+                    return url
+        except urllib.error.URLError:
+            continue
+    return f'https://i.ytimg.com/vi/{video_id}/maxresdefault.jpg'
+
+
+def fetch_shorts():
+    """Every Short in the playlist, in the playlist's own order. Needs the API: RSS would only give 15."""
+    key = os.environ.get('YOUTUBE_API_KEY', '').strip()
+    if not key:
+        raise ValueError('YOUTUBE_API_KEY is not set, and RSS only lists 15 of the Shorts')
+    return [{'id': item['id'], 'title': item['title'], 'thumbnail': vertical_thumbnail(item['id'])}
+            for item in from_api(key, SHORTS_PLAYLIST)]
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--shorts', type=Path, help='also save the Shorts playlist here')
     args = parser.parse_args()
+    problems = []
     try:
         songs = keep_songs(fetch())
+        if not songs:
+            raise ValueError('no covers or original songs found')
+        args.output.write_text(json.dumps(songs, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        covers = sum(song['category'] == 'cover' for song in songs)
+        print(f'Saved {len(songs)} songs ({covers} covers, {len(songs) - covers} originals).')
     except (urllib.error.URLError, ET.ParseError, KeyError, ValueError) as error:
         # The API key never appears in the message: HTTPError reports the status, not the URL.
-        sys.exit(f'Could not fetch videos: {error}')
-    if not songs:
-        sys.exit('No covers or original songs found; keeping the cards already in index.html.')
-    args.output.write_text(json.dumps(songs, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    covers = sum(song['category'] == 'cover' for song in songs)
-    print(f'Saved {len(songs)} songs ({covers} covers, {len(songs) - covers} originals).')
+        problems.append(f'Could not fetch videos ({error}); keeping the cards already in index.html.')
+    if args.shorts:
+        try:
+            shorts = fetch_shorts()
+            if not shorts:
+                raise ValueError('the playlist is empty')
+            args.shorts.write_text(json.dumps(shorts, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+            print(f'Saved {len(shorts)} Shorts.')
+        except (urllib.error.URLError, KeyError, ValueError) as error:
+            problems.append(f'Could not fetch Shorts ({error}); keeping the Shorts already in index.html.')
+    if problems:
+        sys.exit('\n'.join(problems))

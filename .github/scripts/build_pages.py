@@ -78,6 +78,34 @@ def video_cards(songs) -> str:
     return '\n'.join(cards)
 
 
+SHORTS_BLOCK = re.compile(r'(<!-- shorts:start -->)(.*?)(<!-- shorts:end -->)', re.S)
+
+
+def short_cards(shorts) -> str:
+    """Vertical cards for the Shorts playlist; the song name is taken from the title like the video cards."""
+    cards = []
+    for short in shorts:
+        video_id = html.escape(short['id'])
+        name = html.escape(split_title(short['title'], 'cover')[0])
+        thumbnail = html.escape(short.get('thumbnail') or f"https://i.ytimg.com/vi/{short['id']}/oardefault.jpg")
+        cards.append(
+            f'<a class="short-card" href="https://www.youtube.com/shorts/{video_id}" data-video-id="{video_id}" '
+            'data-short="true" target="_blank" rel="noopener noreferrer">'
+            f'<span class="short-thumb"><img src="{thumbnail}" alt="{name}" '
+            'width="270" height="480" loading="lazy" /><span class="short-badge" aria-hidden="true">Shorts</span></span>'
+            f'<h3>{name}</h3></a>'
+        )
+    return '\n'.join(cards)
+
+
+def render_shorts(document: str, shorts) -> str:
+    """Replace the Shorts written in index.html with the synced playlist."""
+    if not shorts:
+        return document
+    cards = short_cards(shorts)
+    return SHORTS_BLOCK.sub(lambda m: f'{m[1]}\n{cards}\n{m[3]}', document, count=1)
+
+
 def render_videos(document: str, songs) -> str:
     """Replace the hand-written cards with the synced list; pages without the markers are unchanged."""
     if not songs:
@@ -206,7 +234,7 @@ def sync_stamp(document: str, section_id: str, moment) -> str:
 
 
 def build(main: Path, staging: Path, output: Path, songs=(), fanart=(), fanart_images: Path = None,
-          synced=None, x_status=None) -> None:
+          synced=None, x_status=None, shorts=()) -> None:
     """synced: {"media": datetime, "fanart": datetime} for the sections whose data was fetched this time."""
     synced = synced or {}
     for source in (main, staging):
@@ -215,9 +243,9 @@ def build(main: Path, staging: Path, output: Path, songs=(), fanart=(), fanart_i
                 raise ValueError(f'Missing required website file: {source / required}')
 
     def assemble(source: Path) -> str:
-        document = render_fanart(render_videos(
+        document = render_fanart(render_shorts(render_videos(
             version_assets((source / 'index.html').read_text(encoding='utf-8'), source), songs,
-        ), fanart)
+        ), shorts), fanart)
         document = link_x_handles(document, x_status)
         for section_id, moment in synced.items():
             document = sync_stamp(document, section_id, moment)
@@ -271,6 +299,7 @@ if __name__ == '__main__':
     parser.add_argument('staging', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--videos', type=Path, help='videos.json from fetch_videos.py (optional)')
+    parser.add_argument('--shorts', type=Path, help='shorts.json from fetch_videos.py (optional)')
     parser.add_argument('--fanart', type=Path, help='fanart.json from fetch_fanart.py (optional)')
     parser.add_argument('--fanart-images', type=Path, help='folder of images downloaded by fetch_fanart.py')
     parser.add_argument('--x-handles', type=Path, help='x-handles.json from check_x_handles.py (optional)')
@@ -284,6 +313,12 @@ if __name__ == '__main__':
             synced['media'] = fetched_at(args.videos)
     else:
         print('No synced video list: keeping the cards written in index.html.')
+    shorts = []
+    if args.shorts and args.shorts.exists():
+        shorts = json.loads(args.shorts.read_text(encoding='utf-8'))
+        print(f'{len(shorts)} Shorts from the playlist.')
+    else:
+        print('No synced Shorts list: keeping the Shorts written in index.html.')
     if args.fanart and args.fanart.exists():
         fanart = json.loads(args.fanart.read_text(encoding='utf-8'))
         synced['fanart'] = fetched_at(args.fanart)
@@ -295,4 +330,4 @@ if __name__ == '__main__':
         print(f'X accounts checked: {len(x_status)}; not linked (not found on X): {", ".join(gone) or "none"}.')
     else:
         print('No X account check: every fan-art handle is linked.')
-    build(args.main, args.staging, args.output, songs, fanart, args.fanart_images, synced, x_status)
+    build(args.main, args.staging, args.output, songs, fanart, args.fanart_images, synced, x_status, shorts)

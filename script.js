@@ -80,12 +80,14 @@ function videoId(link) {
   return /^[\w-]{11}$/.test(id || '') ? id : null;
 }
 if (typeof videoDialog.showModal === 'function') {
-  videoGrid.addEventListener('click', (event) => {
-    const link = event.target.closest('.video-card');
+  // Video cards and the vertical Shorts cards both play in the same dialog.
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('.video-card, .short-card');
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const id = videoId(link);
     if (!id) return;
     event.preventDefault();
+    const short = link.classList.contains('short-card');
     const title = link.querySelector('h3').textContent.trim();
     const player = document.createElement('iframe');
     player.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
@@ -94,13 +96,15 @@ if (typeof videoDialog.showModal === 'function') {
     player.allowFullscreen = true;
     player.referrerPolicy = 'strict-origin-when-cross-origin';
     videoFrame.replaceChildren(player);
+    videoDialog.classList.toggle('is-short', short);
     const youtube = document.createElement('a');
     youtube.href = link.href;
     youtube.target = '_blank';
     youtube.rel = 'noopener noreferrer';
     youtube.textContent = t('ui.watch');
+    const credit = link.querySelector(':scope > div > span');
     const released = link.querySelector('time');
-    const details = [title, link.querySelector('span').textContent.trim(), released && released.textContent.trim()];
+    const details = [title, credit && credit.textContent.trim(), released && released.textContent.trim()];
     videoCaption.replaceChildren(`${details.filter(Boolean).join(' · ')}　`, youtube);
     videoDialog.showModal();
     document.body.classList.add('modal-open');
@@ -115,6 +119,25 @@ if (typeof videoDialog.showModal === 'function') {
     document.body.classList.remove('modal-open');
     videoFrame.replaceChildren(); // removing the player stops playback
   });
+}
+
+// The Shorts row scrolls sideways; the arrows move it one screenful at a time.
+const shortsRow = document.querySelector('#shorts-row');
+if (shortsRow) {
+  const arrows = [...document.querySelectorAll('.shorts-nav')];
+  const updateArrows = () => {
+    const end = shortsRow.scrollWidth - shortsRow.clientWidth - 2;
+    arrows.forEach((arrow) => {
+      arrow.hidden = shortsRow.scrollWidth <= shortsRow.clientWidth + 2;
+      arrow.disabled = arrow.dataset.dir === '-1' ? shortsRow.scrollLeft <= 2 : shortsRow.scrollLeft >= end;
+    });
+  };
+  arrows.forEach((arrow) => arrow.addEventListener('click', () => {
+    shortsRow.scrollBy({left: Number(arrow.dataset.dir) * shortsRow.clientWidth * 0.85, behavior: 'smooth'});
+  }));
+  shortsRow.addEventListener('scroll', updateArrows, {passive: true});
+  window.addEventListener('resize', updateArrows);
+  updateArrows();
 }
 
 const fanart = [...document.querySelectorAll('.fanart-card')];

@@ -42,6 +42,10 @@ API 金鑰存放在倉庫的 Settings → Secrets and variables → Actions，�
 
 在頁面上點卡片會用 youtube-nocookie.com 的 iframe 在彈出視窗內播放；按住 Ctrl／⌘ 點擊仍會開新分頁到 YouTube。
 
+### Shorts 唱歌清單
+
+同一步驟也會讀取播放清單【歌ってみた（Shorts ver.）】（`PLYw3W-AQqDiPCALuh_AeLL4eeeTOwm8oN`，設定在 `fetch_videos.py` 的 `SHORTS_PLAYLIST`），依清單本身的順序替換 index.html 中 `<!-- shorts:start -->` 與 `<!-- shorts:end -->` 之間的直式卡片，縮圖用 YouTube 的直式縮圖 `oardefault.jpg`，點開一樣在網頁裡播放。這部分需要 API 金鑰（RSS 只會給最新 15 支）；抓取失敗時沿用 index.html 裡寫好的卡片。
+
 ## Discord 二創頻道每日同步
 
 部署時 `.github/scripts/fetch_fanart.py` 會用 Discord bot 讀取二創頻道的訊息，以固定規則（不經 LLM）解析下面這種格式：

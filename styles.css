@@ -2664,6 +2664,134 @@ body.modal-open {
   text-decoration-color:currentColor;
 }
 
+/* Shorts: a sideways row of vertical cards that play in the video dialog */
+.shorts-block {
+  margin-top:56px;
+}
+.shorts-head {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  margin-bottom:18px;
+}
+.shorts-head h3 {
+  font-family:var(--round);
+  font-size:22px;
+  font-weight:500;
+  line-height:1.5;
+}
+.shorts-tools {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex:none;
+}
+.shorts-tools .text-link {
+  margin-left:6px;
+}
+.shorts-nav {
+  width:34px;
+  height:34px;
+  border:1px solid var(--line);
+  border-radius:50%;
+  background:white;
+  color:var(--blue);
+  font-size:20px;
+  line-height:1;
+  transition:background .2s,scale .3s var(--bounce),opacity .2s;
+}
+.shorts-nav:hover:not(:disabled) {
+  background:var(--pale);
+  scale:1.08;
+}
+.shorts-nav:disabled {
+  opacity:.35;
+  cursor:default;
+}
+.shorts-row {
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:minmax(140px,168px);
+  gap:16px;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  scroll-snap-type:x mandatory;
+  scroll-padding-inline:4px;
+  padding:8px 4px 16px;
+  scrollbar-width:thin;
+  scrollbar-color:#b6d7ec transparent;
+}
+.short-card {
+  display:block;
+  min-width:0;
+  scroll-snap-align:start;
+}
+.short-thumb {
+  position:relative;
+  display:block;
+  border-radius:16px;
+  overflow:hidden;
+  background:var(--pale);
+  aspect-ratio:9/16;
+  transition:transform .35s var(--bounce),box-shadow .35s;
+}
+.short-thumb img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.short-badge {
+  position:absolute;
+  left:8px;
+  top:8px;
+  padding:2px 8px;
+  border-radius:999px;
+  background:#ff3b5ce6;
+  color:white;
+  font-size:10px;
+  font-weight:900;
+  letter-spacing:.04em;
+}
+.short-card:hover .short-thumb {
+  transform:translateY(-6px) rotate(-1deg);
+  box-shadow:0 14px 26px -10px #235c8540;
+}
+.short-card h3 {
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  margin-top:10px;
+  font-size:13px;
+  line-height:1.6;
+  transition:color .2s;
+}
+.short-card:hover h3 {
+  color:var(--blue);
+}
+#video-dialog.is-short {
+  width:min(440px,94vw,calc(80vh * 9 / 16 + 40px));
+}
+#video-dialog.is-short .video-frame {
+  aspect-ratio:9/16;
+}
+@media(max-width:620px) {
+  .shorts-block {
+    margin-top:44px;
+  }
+  .shorts-head h3 {
+    font-size:19px;
+  }
+  .shorts-row {
+    grid-auto-columns:42%;
+    gap:12px;
+  }
+  .shorts-nav {
+    display:none;
+  }
+}
+
 /* Click bursts */
 .burst {
   position:fixed;
