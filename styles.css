@@ -2792,6 +2792,41 @@ body.modal-open {
   }
 }
 
+/* Video buttons under timeline entries */
+.timeline-links {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:10px;
+}
+.timeline .timeline-link {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 12px 4px 8px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:white;
+  color:var(--blue);
+  font-size:12px;
+  font-weight:800;
+  line-height:1.6;
+  transition:background .2s,border-color .2s,translate .3s var(--bounce);
+}
+.timeline-link .icon {
+  width:17px;
+  height:17px;
+  color:#e0524a;
+}
+.timeline-link:hover {
+  background:#fff5f4;
+  border-color:#f3b7b1;
+  translate:0 -2px;
+}
+.timeline-link.is-members {
+  color:var(--muted);
+}
+
 /* Click bursts */
 .burst {
   position:fixed;

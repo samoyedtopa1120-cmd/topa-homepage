@@ -80,15 +80,15 @@ function videoId(link) {
   return /^[\w-]{11}$/.test(id || '') ? id : null;
 }
 if (typeof videoDialog.showModal === 'function') {
-  // Video cards and the vertical Shorts cards both play in the same dialog.
+  // Video cards, the vertical Shorts cards and the timeline's video buttons all play in the same dialog.
   document.addEventListener('click', (event) => {
-    const link = event.target.closest('.video-card, .short-card');
+    const link = event.target.closest('.video-card, .short-card, .timeline-link[data-video-id]');
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const id = videoId(link);
     if (!id) return;
     event.preventDefault();
-    const short = link.classList.contains('short-card');
-    const title = link.querySelector('h3').textContent.trim();
+    const short = link.classList.contains('short-card') || link.dataset.short === 'true';
+    const title = link.dataset.title || link.querySelector('h3').textContent.trim();
     const player = document.createElement('iframe');
     player.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
     player.title = title;
