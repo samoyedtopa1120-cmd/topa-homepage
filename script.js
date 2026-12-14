@@ -62,6 +62,7 @@ document.querySelectorAll('[data-filter]').forEach((button) => {
       other.setAttribute('aria-pressed', String(other === button));
     });
     updateVideos();
+    document.dispatchEvent(new CustomEvent('topa:videos-filtered'));
   });
 });
 videoToggle.addEventListener('click', () => {

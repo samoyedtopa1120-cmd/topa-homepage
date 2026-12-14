@@ -128,6 +128,18 @@
     });
   });
 
+  // Switching the song filter replays a short entrance for the cards now shown, one after another.
+  document.addEventListener('topa:videos-filtered', () => {
+    if (calm) return;
+    const cards = [...document.querySelectorAll('.video-grid .video-card:not([hidden])')];
+    cards.forEach((card) => card.classList.remove('filter-in'));
+    void document.body.offsetWidth; // restart the animation even for the same cards
+    cards.forEach((card, index) => {
+      card.style.setProperty('--fi', Math.min(index, 8));
+      card.classList.add('is-in', 'filter-in');
+    });
+  });
+
   // Content slides up as it scrolls into view, a few items at a time.
   if (calm || !('IntersectionObserver' in window)) return;
   const groups = [
