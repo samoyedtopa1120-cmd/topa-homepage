@@ -83,7 +83,7 @@ function videoId(link) {
 if (typeof videoDialog.showModal === 'function') {
   // Video cards, the vertical Shorts cards and the timeline's video buttons all play in the same dialog.
   document.addEventListener('click', (event) => {
-    const link = event.target.closest('.video-card, .short-card, .timeline-link[data-video-id]');
+    const link = event.target.closest('.video-card, .short-card, .timeline-link[data-video-id], .secret-src[data-video-id]');
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const id = videoId(link);
     if (!id) return;
@@ -91,7 +91,8 @@ if (typeof videoDialog.showModal === 'function') {
     const short = link.classList.contains('short-card') || link.dataset.short === 'true';
     const title = link.dataset.title || link.querySelector('h3').textContent.trim();
     const player = document.createElement('iframe');
-    player.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
+    const start = parseInt(link.dataset.start, 10); // the secrets list jumps to the moment it was said
+    player.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0${start > 0 ? `&start=${start}` : ''}`;
     player.title = title;
     player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     player.allowFullscreen = true;
@@ -260,3 +261,39 @@ document.addEventListener('topa:language', () => {
   updateVideos();
   updateFanart();
 });
+
+// Little secrets: one group at a time behind tabs (arrow keys move between tabs). Without JS all groups show.
+const secretTabs = document.querySelector('.secret-tabs');
+if (secretTabs) {
+  const tabs = [...secretTabs.querySelectorAll('[role=tab]')];
+  const calmSecrets = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const show = (tab, focus) => {
+    tabs.forEach((other) => {
+      const on = other === tab;
+      other.setAttribute('aria-selected', String(on));
+      other.tabIndex = on ? 0 : -1;
+      const panel = document.getElementById(other.getAttribute('aria-controls'));
+      panel.hidden = !on;
+      if (on && !calmSecrets) {
+        panel.querySelectorAll('li').forEach((item, index) => item.style.setProperty('--i', Math.min(index, 8)));
+        panel.classList.remove('is-entering');
+        void panel.offsetWidth; // replay the entrance on every switch
+        panel.classList.add('is-entering');
+      }
+    });
+    if (focus) tab.focus();
+  };
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => show(tab));
+    tab.addEventListener('keydown', (event) => {
+      const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[event.key];
+      const jump = {Home: 0, End: tabs.length - 1}[event.key];
+      if (step === undefined && jump === undefined) return;
+      event.preventDefault();
+      show(tabs[jump ?? (index + step + tabs.length) % tabs.length], true);
+    });
+  });
+  secretTabs.closest('section').classList.add('is-tabbed');
+  secretTabs.hidden = false;
+  tabs.forEach((tab) => { document.getElementById(tab.getAttribute('aria-controls')).hidden = tab.getAttribute('aria-selected') !== 'true'; });
+}
