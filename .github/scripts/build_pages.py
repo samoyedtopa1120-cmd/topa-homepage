@@ -29,6 +29,7 @@ def version_assets(document: str, source: Path) -> str:
 
 VIDEO_BLOCK = re.compile(r'(<!-- videos:start -->)(.*?)(<!-- videos:end -->)', re.S)
 LABELS = {'cover': 'Cover', 'original': 'Official Music Video'}
+BADGES = {'cover': 'Cover', 'original': 'Original'}
 DEFAULT_CREDITS = {'cover': 'covered by 多帕 Topa', 'original': '多帕 Topa'}
 
 
@@ -72,7 +73,8 @@ def video_cards(songs) -> str:
             f'<a class="video-card{featured}" href="https://www.youtube.com/watch?v={video_id}" '
             f'data-video-id="{video_id}" data-category="{song["category"]}" '
             'target="_blank" rel="noopener noreferrer">'
-            f'<img src="{html.escape(song["thumbnail"])}" alt="{html.escape(name + " " + kind)}"{lazy} />'
+            f'<span class="video-thumb"><img src="{html.escape(song["thumbnail"])}" alt="{html.escape(name + " " + kind)}"{lazy} />'
+            f'<span class="video-badge" data-kind="{song["category"]}" aria-hidden="true">{BADGES[song["category"]]}</span></span>'
             f'<div><p>{label}</p><h3>{html.escape(name)}</h3><span>{html.escape(credit)}</span></div></a>'
         )
     return '\n'.join(cards)

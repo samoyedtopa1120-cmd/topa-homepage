@@ -721,10 +721,6 @@ html.lang-pending body {
   border-radius:15px;
   transition:transform .3s;
 }
-.video-card:hover img {
-  transform:translateY(-4px);
-  box-shadow:0 8px 20px #235c8518;
-}
 .video-card>div {
   padding:15px 2px 5px;
 }
@@ -1727,7 +1723,7 @@ body.modal-open {
   .video-grid {
     gap:25px 15px;
   }
-  .video-card img {
+  .video-card img,.video-thumb {
     border-radius:10px;
   }
   .video-card h3,.video-grid.is-filtered .video-card.featured h3 {
@@ -2371,10 +2367,10 @@ body.modal-open {
 }
 
 /* Cards */
-.video-card img {
+.video-thumb {
   transition:transform .35s var(--bounce),box-shadow .35s;
 }
-.video-card:hover img {
+.video-card:hover .video-thumb {
   transform:translateY(-6px) rotate(-.8deg) scale(1.015);
   box-shadow:0 14px 28px -8px #235c8540;
 }
@@ -2725,7 +2721,8 @@ body.modal-open {
   color:white;
   font-size:10px;
   font-weight:900;
-  letter-spacing:.04em;
+  letter-spacing:.06em;
+  text-transform:uppercase;
 }
 .short-card:hover .short-thumb {
   transform:translateY(-6px) rotate(-1deg);
@@ -3158,4 +3155,53 @@ body.modal-open {
   .secret-srcs { gap:5px; }
   .secret-list .secret-src { gap:3px; padding:1px 8px 1px 4px; font-size:11px; letter-spacing:-.01em; }
   .secret-src .icon { width:15px; height:15px; }
+}
+
+/* Cover / Original tag on video thumbnails, same pill as the Shorts tag */
+.video-thumb {
+  position:relative;
+  display:block;
+  border-radius:15px;
+}
+.video-card .video-badge {
+  position:absolute;
+  left:10px;
+  top:10px;
+  padding:2px 9px;
+  border-radius:999px;
+  background:#287bb9e6;
+  color:white;
+  font-size:10px;
+  font-weight:900;
+  line-height:1.6;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+}
+.video-card .video-badge[data-kind="original"] {
+  background:#e0628fe6;
+}
+.video-card.featured .video-badge {
+  left:14px;
+  top:14px;
+  padding:3px 11px;
+  font-size:11px;
+}
+.video-grid.is-filtered .video-card.featured .video-badge {
+  left:10px;
+  top:10px;
+  padding:2px 9px;
+  font-size:10px;
+}
+@media (max-width:620px) {
+  .video-card .video-badge,.video-grid.is-filtered .video-card.featured .video-badge {
+    left:7px;
+    top:7px;
+    padding:1px 7px;
+    font-size:9px;
+  }
+  .video-card.featured .video-badge {
+    left:10px;
+    top:10px;
+    font-size:10px;
+  }
 }

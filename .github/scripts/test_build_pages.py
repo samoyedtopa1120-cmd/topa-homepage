@@ -109,6 +109,7 @@ class BuildPagesTests(unittest.TestCase):
         self.assertIn('<h3>A&amp;B / C</h3>', rendered)
         # 17:00 UTC is already the next day in Taiwan.
         self.assertIn('<p>Cover · <time datetime="2026-10-26">2026.10.26</time></p>', rendered)
+        self.assertIn('<span class="video-badge" data-kind="cover" aria-hidden="true">Cover</span></span>', rendered)
         self.assertEqual(render_videos(page, []), page, 'No synced list keeps the written cards')
         self.assertEqual(render_videos('<p>no markers</p>', songs), '<p>no markers</p>')
 
