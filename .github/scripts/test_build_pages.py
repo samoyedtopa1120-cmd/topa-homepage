@@ -144,6 +144,22 @@ class BuildPagesTests(unittest.TestCase):
         self.assertNotIn('x<y>', rendered)
         self.assertEqual(render_shorts(page, []), page)
 
+    def test_song_counts_follow_the_cards(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        from build_pages import render_stats
+        page = (
+            '<span data-stat="original">9</span><span data-stat="cover">9</span><span data-stat="short">9</span>'
+            '<!-- videos:start -->\n<a data-category="cover"></a><a data-category="original"></a>'
+            '<a data-category="cover"></a>\n<!-- videos:end -->'
+            '<!-- shorts:start -->\n<a class="short-card"></a>\n<!-- shorts:end -->'
+        )
+        rendered = render_stats(page)
+        self.assertIn('data-stat="original">1<', rendered)
+        self.assertIn('data-stat="cover">2<', rendered)
+        self.assertIn('data-stat="short">1<', rendered)
+        no_lists = '<span data-stat="cover">16</span>'
+        self.assertEqual(render_stats(no_lists), no_lists)
+
     def test_shorts_playlist_plus_keywords(self):
         sys.path.insert(0, str(SCRIPT.parent))
         from fetch_videos import excluded_shorts, merge_shorts

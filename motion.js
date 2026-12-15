@@ -140,10 +140,32 @@
     });
   });
 
+  // Song counts tick up from zero the first time they come into view.
+  const counters = document.querySelectorAll('.stat-num');
+  if (!calm && counters.length && 'IntersectionObserver' in window) {
+    const countUp = new IntersectionObserver((entries) => {
+      entries.filter((entry) => entry.isIntersecting).forEach((entry) => {
+        const el = entry.target;
+        const total = parseInt(el.textContent, 10);
+        countUp.unobserve(el);
+        if (!(total > 0)) return;
+        const start = performance.now();
+        const tick = (now) => {
+          const p = Math.min(1, (now - start) / 1100);
+          el.textContent = Math.round(total * (1 - Math.pow(1 - p, 3)));
+          if (p < 1) requestAnimationFrame(tick);
+        };
+        el.textContent = '0';
+        requestAnimationFrame(tick);
+      });
+    }, {threshold: 0.6});
+    counters.forEach((el) => countUp.observe(el));
+  }
+
   // Content slides up as it scrolls into view, a few items at a time.
   if (calm || !('IntersectionObserver' in window)) return;
   const groups = [
-    '.section-head', '.profile-prose > p', '.facts > *', '.lore-grid > article', '.activity-grid > article',
+    '.section-head', '.media-stats', '.profile-prose > p', '.facts > *', '.lore-grid > article', '.activity-grid > article',
     '.traits-panel > *', '.video-grid > .video-card', '.visual-grid > *', '.timeline > article',
     '.credit-list > *', '.fanart-grid > .fanart-card', '.link-list > a', '.gallery-more', '.video-more', '.shorts-block',
   ];

@@ -52,6 +52,10 @@ API 金鑰存放在倉庫的 Settings → Secrets and variables → Actions，�
 
 縮圖用 YouTube 的直式縮圖（`oardefault`，沒有就用 `oar2`），點開一樣在網頁裡播放。這部分需要 API 金鑰（RSS 只會給最新 15 支）；抓取失敗時沿用 index.html 裡寫好的卡片。Actions 紀錄會寫出「清單幾支、關鍵字補了幾支」。
 
+### 作品統計
+
+「今天想聽哪一首？」標題下的三格數字（原創曲、Cover 翻唱、Shorts 短版翻唱）由 `build_pages.py` 的 `render_stats` 在打包時直接數頁面上的卡片填入，所以每次同步後都會跟著更新，不用手動改；同步失敗時就是 index.html 裡寫好的卡片數。
+
 ## Discord 二創頻道每日同步
 
 部署時 `.github/scripts/fetch_fanart.py` 會用 Discord bot 讀取二創頻道的訊息，以固定規則（不經 LLM）解析下面這種格式：

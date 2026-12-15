@@ -114,6 +114,22 @@ def render_videos(document: str, songs) -> str:
     return VIDEO_BLOCK.sub(lambda m: f'{m[1]}\n{cards}\n{m[3]}', document, count=1)
 
 
+STAT_NUMBER = re.compile(r'(data-stat="(original|cover|short)">)\d*(<)')
+
+
+def render_stats(document: str) -> str:
+    """Write the song counts from the cards actually on the page, so they follow every sync."""
+    videos = VIDEO_BLOCK.search(document)
+    shorts = SHORTS_BLOCK.search(document)
+    counts = {}
+    if videos:
+        counts['original'] = videos[2].count('data-category="original"')
+        counts['cover'] = videos[2].count('data-category="cover"')
+    if shorts:
+        counts['short'] = shorts[2].count('class="short-card"')
+    return STAT_NUMBER.sub(lambda m: f'{m[1]}{counts[m[2]]}{m[3]}' if m[2] in counts else m[0], document)
+
+
 FANART_GRID = 'id="fanart-collection"'
 FANART_IMAGES = 'assets/fanart/discord'
 FANART_CARD = re.compile(r'[ \t]*<article class="fanart-card">.*?</article>\n?', re.S)
@@ -243,9 +259,9 @@ def build(main: Path, staging: Path, output: Path, songs=(), fanart=(), fanart_i
                 raise ValueError(f'Missing required website file: {source / required}')
 
     def assemble(source: Path) -> str:
-        document = render_fanart(render_shorts(render_videos(
+        document = render_fanart(render_stats(render_shorts(render_videos(
             version_assets((source / 'index.html').read_text(encoding='utf-8'), source), songs,
-        ), shorts), fanart)
+        ), shorts)), fanart)
         document = link_x_handles(document, x_status)
         for section_id, moment in synced.items():
             document = sync_stamp(document, section_id, moment)
