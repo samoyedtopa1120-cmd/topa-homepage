@@ -4,6 +4,10 @@ YouTube needs YOUTUBE_API_KEY (the same key as fetch_videos.py). Twitch needs TW
 TWITCH_CLIENT_SECRET from an application registered at https://dev.twitch.tv/console. A platform
 whose keys are missing, or whose lookup fails, is left out of the file; the page then hides its line.
 
+Twitch has no "last went live" field, and Topa's channel does not keep past broadcasts, so the time is
+recorded here: each run (hourly) that finds Topa live writes the start time, and --previous reads the file
+published by the last deployment so that time is kept until a newer stream replaces it.
+
 Output: {"youtube": {"started": ISO time, "live": bool, "title": ..., "url": ...}, "twitch": {...}}
 """
 import argparse
@@ -106,9 +110,35 @@ def fetch_twitch(client_id: str, secret: str):
     return latest_twitch_stream(live, archives)
 
 
+def load_previous(url: str):
+    """streams.json of the site as last deployed; nothing on the first run or if it cannot be read."""
+    try:
+        data = request_json(url)
+    except (urllib.error.URLError, TimeoutError, ValueError) as error:
+        print(f'No earlier stream times ({error}).')
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def keep_newest(previous, current):
+    """Per platform, the stream that started last. A remembered stream is no longer live."""
+    merged = {}
+    for platform in set(previous) | set(current):
+        candidates = [stream for stream in (current.get(platform),) if stream]
+        old = previous.get(platform)
+        if isinstance(old, dict) and old.get('started'):
+            candidates.append({**old, 'live': False})
+        try:
+            merged[platform] = max(candidates, key=lambda stream: parse_time(stream['started']))
+        except (KeyError, ValueError):
+            continue
+    return {platform: merged[platform] for platform in sorted(merged)}
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--previous', help='URL of the streams.json published by the last deployment')
     args = parser.parse_args()
     result, problems = {}, []
     youtube_key = os.environ.get('YOUTUBE_API_KEY', '').strip()
@@ -130,6 +160,8 @@ if __name__ == '__main__':
     else:
         problems.append('Twitch: TWITCH_CLIENT_ID / TWITCH_CLIENT_SECRET are not set')
     result = {platform: stream for platform, stream in result.items() if stream}
+    if args.previous:
+        result = keep_newest(load_previous(args.previous), result)
     for platform, stream in result.items():
         print(f'{platform}: last stream started {stream["started"]}{" (live now)" if stream["live"] else ""}.')
     if result:

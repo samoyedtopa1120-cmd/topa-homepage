@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from build_pages import render_streams  # noqa: E402
-from fetch_streams import latest_twitch_stream, latest_youtube_stream  # noqa: E402
+from fetch_streams import keep_newest, latest_twitch_stream, latest_youtube_stream  # noqa: E402
 
 PAGE = (
     '<div class="link-copy"><strong>Topa Ch. 多帕</strong>'
@@ -36,6 +36,14 @@ class FetchStreamsTests(unittest.TestCase):
         self.assertTrue(latest_twitch_stream(live, archive)['live'])
         self.assertEqual(latest_twitch_stream([], archive)['started'], '2026-12-12T11:30:00Z')
         self.assertIsNone(latest_twitch_stream([], []))
+
+    def test_a_recorded_stream_is_kept_until_a_newer_one(self):
+        before = {'twitch': {'started': '2026-12-15T12:00:00Z', 'live': True, 'title': 'a', 'url': 'u'}}
+        self.assertEqual(keep_newest(before, {})['twitch']['started'], '2026-12-15T12:00:00Z')
+        self.assertFalse(keep_newest(before, {})['twitch']['live'])
+        newer = {'twitch': {'started': '2026-12-18T12:00:00Z', 'live': True, 'title': 'b', 'url': 'u'}}
+        self.assertEqual(keep_newest(before, newer)['twitch']['title'], 'b')
+        self.assertEqual(keep_newest({'twitch': {'broken': 1}}, {}), {})
 
     def test_page_shows_taiwan_time_and_hides_unknown_platforms(self):
         rendered = render_streams(PAGE, {'youtube': {'started': '2026-12-10T13:00:00Z'}})

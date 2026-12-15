@@ -410,3 +410,9 @@ if __name__ == '__main__':
     else:
         print('No stream times: the "最後開台" lines stay hidden.')
     build(args.main, args.staging, args.output, songs, fanart, args.fanart_images, synced, x_status, shorts, streams)
+    # Published so the next run can start from them (streams.json keeps the recorded Twitch time).
+    data = args.output / 'data'
+    for path in (args.streams, args.x_handles):
+        if path and path.exists():
+            data.mkdir(exist_ok=True)
+            shutil.copy2(path, data / path.name)

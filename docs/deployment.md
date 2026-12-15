@@ -58,10 +58,11 @@ API 金鑰存放在倉庫的 Settings → Secrets and variables → Actions，�
 
 ## YouTube / Twitch 最後開台時間
 
-「要找多帕，就來這裡」的 YouTube 和 Twitch 連結下方會顯示「最後開台」時間（台灣時間），網頁再依訪客的語言補上「5 小時前」這類相對時間。首頁 Banner 自我介紹下方也有一行「上次開台」，每個平台一顆按鈕，只顯示「8 天前」並連到那場直播的存檔（滑鼠移上去看直播標題與確切時間）；兩個平台都抓不到時就整行隱藏。時間由 `.github/scripts/fetch_streams.py` 在每日同步（台灣時間 06:00）與每次推送時抓取，存成 `streams.json` 交給 `build_pages.py` 的 `render_streams` 填入；抓不到的平台那一行會隱藏，不會顯示錯的時間。
+「要找多帕，就來這裡」的 YouTube 和 Twitch 連結下方會顯示「最後開台」時間（台灣時間），網頁再依訪客的語言補上「5 小時前」這類相對時間。首頁 Banner 自我介紹下方也有一行「上次開台」，每個平台一顆按鈕，只顯示「8 天前」並連到那場直播的存檔（滑鼠移上去看直播標題與確切時間）；兩個平台都抓不到時就整行隱藏。時間由 `.github/scripts/fetch_streams.py` 在每小時的同步與每次推送時抓取，存成 `streams.json` 交給 `build_pages.py` 的 `render_streams` 填入；抓不到的平台那一行會隱藏，不會顯示錯的時間。
 
 - **YouTube**：沿用 `YOUTUBE_API_KEY`。讀頻道最新 100 部上傳，從 `liveStreamingDetails.actualStartTime` 找最近一次真的開始的直播（只排程、還沒開始的不算），每次約用 4 點額度。
-- **Twitch**：用 Helix API。正在直播就用 `/streams` 的開始時間，否則用最近一部「過去的直播」（`/videos?type=archive`）的建立時間。頻道沒有保存過去的直播，或 VOD 已過期刪除時，就抓不到時間，那一行會隱藏。
+- **Twitch**：用 Helix API。Twitch 沒有「上次開台時間」欄位，多帕的頻道也沒保存過去的直播，所以由我們自己記錄：工作流程每小時（:30）跑一次，看到正在直播就記下 `/streams` 的開始時間。每次部署會把 `streams.json` 一起發布到 `data/streams.json`，下一次執行用 `--previous` 讀回來，留下最新的一筆，所以時間會一直保留到下一場直播。有保存的 VOD（`/videos?type=archive`）也會一併參考。不到一小時、剛好落在兩次檢查之間的直播可能漏掉，GitHub 的排程偶爾也會延遲。
+- **每小時的執行**：YouTube、Discord 同步照常跑；X 帳號檢查只在每日那次執行，每小時那幾次沿用上次發布的 `data/x-handles.json`，避免太常查詢 FixTweet。
 
 ### Twitch 設定
 
