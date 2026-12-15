@@ -2681,34 +2681,6 @@ body.modal-open {
   font-weight:500;
   line-height:1.5;
 }
-.shorts-tools {
-  display:flex;
-  align-items:center;
-  gap:8px;
-  flex:none;
-}
-.shorts-tools .text-link {
-  margin-left:6px;
-}
-.shorts-nav {
-  width:34px;
-  height:34px;
-  border:1px solid var(--line);
-  border-radius:50%;
-  background:white;
-  color:var(--blue);
-  font-size:20px;
-  line-height:1;
-  transition:background .2s,scale .3s var(--bounce),opacity .2s;
-}
-.shorts-nav:hover:not(:disabled) {
-  background:var(--pale);
-  scale:1.08;
-}
-.shorts-nav:disabled {
-  opacity:.35;
-  cursor:default;
-}
 .shorts-row {
   display:grid;
   grid-auto-flow:column;
@@ -2718,9 +2690,11 @@ body.modal-open {
   overscroll-behavior-x:contain;
   scroll-snap-type:x mandatory;
   scroll-padding-inline:4px;
-  padding:8px 4px 16px;
-  scrollbar-width:thin;
-  scrollbar-color:#b6d7ec transparent;
+  padding:8px 4px 12px;
+  scrollbar-width:none;
+}
+.shorts-row::-webkit-scrollbar {
+  display:none;
 }
 .short-card {
   display:block;
@@ -2770,6 +2744,111 @@ body.modal-open {
 .short-card:hover h3 {
   color:var(--blue);
 }
+/* Big round arrows over the row's edges, centred on the thumbnails; a soft fade shows more cards wait there. */
+.shorts-viewport {
+  position:relative;
+}
+.shorts-viewport:before,.shorts-viewport:after {
+  content:'';
+  position:absolute;
+  top:0;
+  bottom:12px;
+  z-index:1;
+  width:56px;
+  pointer-events:none;
+  transition:opacity .3s;
+}
+.shorts-viewport:before {
+  left:0;
+  background:linear-gradient(90deg,white,#fff0);
+}
+.shorts-viewport:after {
+  right:0;
+  background:linear-gradient(270deg,white,#fff0);
+}
+.shorts-viewport.at-start:before,.shorts-viewport.at-end:after {
+  opacity:0;
+}
+.shorts-arrow {
+  position:absolute;
+  z-index:2;
+  top:8px;
+  bottom:68px;
+  margin-block:auto;
+  display:grid;
+  place-items:center;
+  width:54px;
+  height:54px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:#ffffffeb;
+  color:var(--blue);
+  box-shadow:0 8px 24px #235c8538,0 0 0 1px #d6e9f5;
+  -webkit-backdrop-filter:blur(6px);
+  backdrop-filter:blur(6px);
+  transition:opacity .25s,scale .3s var(--bounce),background .2s,color .2s;
+}
+.shorts-arrow.is-prev {
+  left:-20px;
+}
+.shorts-arrow.is-next {
+  right:-20px;
+}
+.shorts-arrow svg {
+  width:28px;
+  height:28px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2.6;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.shorts-arrow:hover {
+  background:var(--blue);
+  color:white;
+  scale:1.08;
+}
+.shorts-arrow:active {
+  scale:.95;
+}
+.shorts-arrow.is-off {
+  opacity:0;
+  scale:.7;
+  pointer-events:none;
+}
+/* Dots under the row: where you are, and whether you have reached the end. */
+.shorts-dots {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:2px;
+  margin-top:4px;
+}
+.shorts-dots[hidden] {
+  display:none;
+}
+.shorts-dot {
+  box-sizing:content-box;
+  width:8px;
+  height:8px;
+  padding:6px 5px;
+  border:0;
+  border-radius:999px;
+  background:#c9e1f1;
+  background-clip:content-box;
+  transition:width .35s var(--bounce),background-color .2s;
+}
+.shorts-dot:hover {
+  background-color:#8ec6ea;
+}
+.shorts-dot.is-active {
+  width:26px;
+  background-color:var(--blue);
+}
+.shorts-dot:focus-visible {
+  outline-offset:1px;
+}
 #video-dialog.is-short {
   width:min(440px,94vw,calc(80vh * 9 / 16 + 40px));
 }
@@ -2787,8 +2866,23 @@ body.modal-open {
     grid-auto-columns:42%;
     gap:12px;
   }
-  .shorts-nav {
-    display:none;
+  .shorts-arrow {
+    width:44px;
+    height:44px;
+    bottom:64px;
+  }
+  .shorts-arrow svg {
+    width:22px;
+    height:22px;
+  }
+  .shorts-arrow.is-prev {
+    left:-10px;
+  }
+  .shorts-arrow.is-next {
+    right:-10px;
+  }
+  .shorts-viewport:before,.shorts-viewport:after {
+    width:32px;
   }
 }
 

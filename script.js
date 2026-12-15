@@ -122,23 +122,68 @@ if (typeof videoDialog.showModal === 'function') {
   });
 }
 
-// The Shorts row scrolls sideways; the arrows move it one screenful at a time.
+// The Shorts row scrolls sideways: big arrows move it one screenful of cards at a time, and the dots
+// below show where you are (the last dot lights up only at the very end). Swiping works as usual.
 const shortsRow = document.querySelector('#shorts-row');
 if (shortsRow) {
-  const arrows = [...document.querySelectorAll('.shorts-nav')];
-  const updateArrows = () => {
-    const end = shortsRow.scrollWidth - shortsRow.clientWidth - 2;
+  const viewport = shortsRow.closest('.shorts-viewport');
+  const arrows = [...document.querySelectorAll('.shorts-arrow')];
+  const dotsBox = document.querySelector('.shorts-dots');
+  const maxDots = 10;
+  let dots = [];
+  const maxScroll = () => Math.max(0, shortsRow.scrollWidth - shortsRow.clientWidth);
+  const step = () => {
+    const card = shortsRow.querySelector('.short-card');
+    if (!card) return shortsRow.clientWidth;
+    const gap = parseFloat(getComputedStyle(shortsRow).columnGap) || 0;
+    const unit = card.getBoundingClientRect().width + gap;
+    return Math.max(unit, Math.floor((shortsRow.clientWidth + gap) / unit) * unit);
+  };
+  const labelDots = () => dots.forEach((dot, index) => {
+    dot.setAttribute('aria-label', t('shorts.page', {n: index + 1, total: dots.length}));
+  });
+  const buildDots = () => {
+    const count = maxScroll() <= 2 ? 0 : Math.min(maxDots, Math.ceil(maxScroll() / step() - 0.05) + 1);
+    if (count === dots.length) return;
+    dots = Array.from({length: count}, (_, index) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'shorts-dot';
+      dot.addEventListener('click', () => {
+        shortsRow.scrollTo({left: count > 1 ? maxScroll() * index / (count - 1) : 0, behavior: 'smooth'});
+      });
+      return dot;
+    });
+    dotsBox.replaceChildren(...dots);
+    labelDots();
+  };
+  const update = () => {
+    const scrollable = maxScroll() > 2;
+    const atStart = shortsRow.scrollLeft <= 2;
+    const atEnd = shortsRow.scrollLeft >= maxScroll() - 2;
     arrows.forEach((arrow) => {
-      arrow.hidden = shortsRow.scrollWidth <= shortsRow.clientWidth + 2;
-      arrow.disabled = arrow.dataset.dir === '-1' ? shortsRow.scrollLeft <= 2 : shortsRow.scrollLeft >= end;
+      arrow.hidden = !scrollable;
+      const off = arrow.dataset.dir === '-1' ? atStart : atEnd;
+      arrow.classList.toggle('is-off', off);
+      arrow.tabIndex = off ? -1 : 0;
+    });
+    viewport.classList.toggle('at-start', atStart);
+    viewport.classList.toggle('at-end', atEnd);
+    dotsBox.hidden = !scrollable;
+    buildDots();
+    const active = atEnd ? dots.length - 1 : Math.min(dots.length - 2, Math.round(shortsRow.scrollLeft / maxScroll() * (dots.length - 1)));
+    dots.forEach((dot, index) => {
+      dot.classList.toggle('is-active', index === active);
+      dot.setAttribute('aria-current', index === active ? 'true' : 'false');
     });
   };
   arrows.forEach((arrow) => arrow.addEventListener('click', () => {
-    shortsRow.scrollBy({left: Number(arrow.dataset.dir) * shortsRow.clientWidth * 0.85, behavior: 'smooth'});
+    shortsRow.scrollBy({left: Number(arrow.dataset.dir) * step(), behavior: 'smooth'});
   }));
-  shortsRow.addEventListener('scroll', updateArrows, {passive: true});
-  window.addEventListener('resize', updateArrows);
-  updateArrows();
+  shortsRow.addEventListener('scroll', update, {passive: true});
+  window.addEventListener('resize', update);
+  document.addEventListener('topa:language', labelDots);
+  update();
 }
 
 const fanart = [...document.querySelectorAll('.fanart-card')];
