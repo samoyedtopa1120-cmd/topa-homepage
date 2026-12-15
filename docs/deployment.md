@@ -56,6 +56,25 @@ API 金鑰存放在倉庫的 Settings → Secrets and variables → Actions，�
 
 分類頁籤（全部作品、翻唱、原創）與「Shorts 短版翻唱」標題旁的數字由 `build_pages.py` 的 `render_stats` 在打包時直接數頁面上的卡片填入，所以每次同步後都會跟著更新，不用手動改；同步失敗時就是 index.html 裡寫好的卡片數。
 
+## YouTube / Twitch 最後開台時間
+
+「要找多帕，就來這裡」的 YouTube 和 Twitch 連結下方會顯示「最後開台」時間（台灣時間），網頁再依訪客的語言補上「5 小時前」這類相對時間。時間由 `.github/scripts/fetch_streams.py` 在每日同步（台灣時間 06:00）與每次推送時抓取，存成 `streams.json` 交給 `build_pages.py` 的 `render_streams` 填入；抓不到的平台那一行會隱藏，不會顯示錯的時間。
+
+- **YouTube**：沿用 `YOUTUBE_API_KEY`。讀頻道最新 100 部上傳，從 `liveStreamingDetails.actualStartTime` 找最近一次真的開始的直播（只排程、還沒開始的不算），每次約用 4 點額度。
+- **Twitch**：用 Helix API。正在直播就用 `/streams` 的開始時間，否則用最近一部「過去的直播」（`/videos?type=archive`）的建立時間。頻道沒有保存過去的直播，或 VOD 已過期刪除時，就抓不到時間，那一行會隱藏。
+
+### Twitch 設定
+
+1. 在 [Twitch Developer Console](https://dev.twitch.tv/console/apps) 註冊應用程式：OAuth Redirect URL 填 `http://localhost`，Category 選 **Website Integration**，Client Type 選 **Confidential**。
+2. 進入應用程式頁面，複製 **Client ID**，按 **New Secret** 取得 Client Secret（只會顯示一次）。
+3. 在終端機用 GitHub CLI 存進倉庫，指令會提示你貼上數值（不會出現在指令紀錄）：
+   ```bash
+   gh secret set TWITCH_CLIENT_ID
+   gh secret set TWITCH_CLIENT_SECRET
+   ```
+   也可以到 GitHub 倉庫的 **Settings → Secrets and variables → Actions → Secrets** 手動新增。
+4. 到 **Actions → Deploy main and staging to Pages → Run workflow** 手動跑一次，在「Find when Topa last went live on YouTube and Twitch」步驟的紀錄確認兩個平台的時間。
+
 ## Discord 二創頻道每日同步
 
 部署時 `.github/scripts/fetch_fanart.py` 會用 Discord bot 讀取二創頻道的訊息，以固定規則（不經 LLM）解析下面這種格式：

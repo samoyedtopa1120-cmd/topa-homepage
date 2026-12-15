@@ -3206,3 +3206,22 @@ body.modal-open {
     font-size:10px;
   }
 }
+
+/* "最後開台" line under the YouTube / Twitch links, filled at build time */
+.link-copy .link-last {
+  display:block;
+  margin-top:1px;
+  font-size:11px;
+  line-height:1.5;
+  color:var(--muted);
+}
+.link-copy .link-last[hidden] {
+  display:none;
+}
+.link-last span[data-i18n] {
+  font-weight:800;
+  color:var(--accent);
+}
+.link-last time {
+  font-variant-numeric:tabular-nums;
+}

@@ -3,7 +3,8 @@ name: Deploy main and staging to Pages
 on:
   push:
     branches: [main, staging]
-  # Daily at 06:00 Taiwan time: pick up new covers and original songs from YouTube, and new fan art from Discord.
+  # Daily at 06:00 Taiwan time: pick up new covers and original songs from YouTube, new fan art from Discord,
+  # and the last YouTube / Twitch stream time.
   schedule:
     - cron: '0 22 * * *'
   workflow_dispatch:
@@ -50,6 +51,7 @@ jobs:
           python3 -B .github/scripts/test_build_pages.py
           python3 -B .github/scripts/test_fetch_fanart.py
           python3 -B .github/scripts/test_x_handles.py
+          python3 -B .github/scripts/test_fetch_streams.py
 
       - name: Fetch covers, original songs and the Shorts playlist from YouTube
         # A YouTube outage or quota problem must not block deployment: the cards in index.html stay.
@@ -57,6 +59,15 @@ jobs:
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: python3 -B .github/scripts/fetch_videos.py videos.json --shorts shorts.json
+
+      - name: Find when Topa last went live on YouTube and Twitch
+        # Twitch needs TWITCH_CLIENT_ID / TWITCH_CLIENT_SECRET; a platform without keys keeps its line hidden.
+        continue-on-error: true
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+        run: python3 -B .github/scripts/fetch_streams.py streams.json
 
       - name: Fetch new fan art from the Discord channel
         # Only posts whose 作品序號 has no card yet are added. A Discord problem must not block deployment.
@@ -73,7 +84,7 @@ jobs:
         run: python3 -B .github/scripts/check_x_handles.py x-handles.json sources/main/index.html sources/staging/index.html --fanart fanart.json
 
       - name: Assemble both websites
-        run: python3 -B .github/scripts/build_pages.py sources/main sources/staging _site --videos videos.json --shorts shorts.json --fanart fanart.json --fanart-images fanart-images --x-handles x-handles.json
+        run: python3 -B .github/scripts/build_pages.py sources/main sources/staging _site --videos videos.json --shorts shorts.json --fanart fanart.json --fanart-images fanart-images --x-handles x-handles.json --streams streams.json
 
       - name: Upload combined website
         uses: actions/upload-pages-artifact@v4

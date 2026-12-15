@@ -297,3 +297,30 @@ if (secretTabs) {
   secretTabs.hidden = false;
   tabs.forEach((tab) => { document.getElementById(tab.getAttribute('aria-controls')).hidden = tab.getAttribute('aria-selected') !== 'true'; });
 }
+
+// "最後開台" under the YouTube / Twitch links: the build writes the time, this adds how long ago it was.
+const lastStreams = [...document.querySelectorAll('.link-last:not([hidden]) time[datetime]')];
+const showStreamAgo = () => {
+  const language = document.documentElement.lang || 'zh-Hant';
+  const relative = 'RelativeTimeFormat' in Intl ? new Intl.RelativeTimeFormat(language, {numeric: 'auto'}) : null;
+  lastStreams.forEach((time) => {
+    let ago = time.nextElementSibling;
+    if (!ago) {
+      ago = document.createElement('span');
+      ago.className = 'link-last-ago';
+      time.after(ago);
+    }
+    const minutes = Math.round((Date.parse(time.dateTime) - Date.now()) / 60000);
+    if (!relative || Number.isNaN(minutes) || minutes > 0) {
+      ago.textContent = '';
+      return;
+    }
+    const [value, unit] = -minutes < 60 ? [minutes, 'minute']
+      : -minutes < 60 * 24 ? [Math.round(minutes / 60), 'hour'] : [Math.round(minutes / 1440), 'day'];
+    ago.textContent = ` · ${relative.format(value, unit)}`;
+  });
+};
+if (lastStreams.length) {
+  showStreamAgo();
+  document.addEventListener('topa:language', showStreamAgo);
+}

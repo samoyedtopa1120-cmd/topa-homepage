@@ -252,8 +252,27 @@ def sync_stamp(document: str, section_id: str, moment) -> str:
     return document[:end] + stamp + document[end:]
 
 
+LAST_STREAM = re.compile(r'<small class="link-last" data-last-stream="(\w+)"[^>]*>.*?</small>', re.S)
+
+
+def render_streams(document: str, streams) -> str:
+    """Fill the "最後開台" line under the YouTube / Twitch links (Taiwan time); unknown platforms stay hidden."""
+    def fill(match):
+        stream = (streams or {}).get(match[1])
+        if not stream:
+            return match[0]
+        try:
+            local = datetime.fromisoformat(stream['started'].replace('Z', '+00:00')).astimezone(TAIWAN)
+        except (KeyError, ValueError):
+            return match[0]
+        return (f'<small class="link-last" data-last-stream="{match[1]}">'
+                '<span data-i18n="links.lastStream">最後開台</span> '
+                f'<time datetime="{local.isoformat(timespec="minutes")}">{local:%Y.%m.%d %H:%M}</time></small>')
+    return LAST_STREAM.sub(fill, document)
+
+
 def build(main: Path, staging: Path, output: Path, songs=(), fanart=(), fanart_images: Path = None,
-          synced=None, x_status=None, shorts=()) -> None:
+          synced=None, x_status=None, shorts=(), streams=None) -> None:
     """synced: {"media": datetime, "fanart": datetime} for the sections whose data was fetched this time."""
     synced = synced or {}
     for source in (main, staging):
@@ -265,6 +284,7 @@ def build(main: Path, staging: Path, output: Path, songs=(), fanart=(), fanart_i
         document = render_fanart(render_stats(render_shorts(render_videos(
             version_assets((source / 'index.html').read_text(encoding='utf-8'), source), songs,
         ), shorts)), fanart)
+        document = render_streams(document, streams)
         document = link_x_handles(document, x_status)
         for section_id, moment in synced.items():
             document = sync_stamp(document, section_id, moment)
@@ -322,6 +342,7 @@ if __name__ == '__main__':
     parser.add_argument('--fanart', type=Path, help='fanart.json from fetch_fanart.py (optional)')
     parser.add_argument('--fanart-images', type=Path, help='folder of images downloaded by fetch_fanart.py')
     parser.add_argument('--x-handles', type=Path, help='x-handles.json from check_x_handles.py (optional)')
+    parser.add_argument('--streams', type=Path, help='streams.json from fetch_streams.py (optional)')
     args = parser.parse_args()
     # A data file exists only when its fetch succeeded; its modification time is the sync time.
     fetched_at = lambda path: datetime.fromtimestamp(path.stat().st_mtime, TAIWAN)
@@ -349,4 +370,10 @@ if __name__ == '__main__':
         print(f'X accounts checked: {len(x_status)}; not linked (not found on X): {", ".join(gone) or "none"}.')
     else:
         print('No X account check: every fan-art handle is linked.')
-    build(args.main, args.staging, args.output, songs, fanart, args.fanart_images, synced, x_status, shorts)
+    streams = None
+    if args.streams and args.streams.exists():
+        streams = json.loads(args.streams.read_text(encoding='utf-8'))
+        print('Last streams: ' + ', '.join(f'{name} {item["started"]}' for name, item in streams.items()) + '.')
+    else:
+        print('No stream times: the "最後開台" lines stay hidden.')
+    build(args.main, args.staging, args.output, songs, fanart, args.fanart_images, synced, x_status, shorts, streams)
