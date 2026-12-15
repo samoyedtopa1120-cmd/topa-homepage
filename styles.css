@@ -793,14 +793,11 @@ html.lang-pending body {
   transform:rotate(2deg);
   margin-top:24px;
 }
-.visual-card:nth-child(3) {
+.visual-card.tall {
   grid-column:3;
   grid-row:span 2;
   transform:rotate(-2deg);
   margin-top:0;
-}
-.visual-card:nth-child(4) {
-  grid-column:1;
 }
 .visual-card:nth-child(5) {
   transform:rotate(1.5deg);
@@ -1762,12 +1759,9 @@ body.modal-open {
     transform:rotate(2deg);
     margin-top:0;
   }
-  .visual-card:nth-child(3) {
+  .visual-card.tall {
     grid-column:2;
     grid-row:span 2;
-  }
-  .visual-card:nth-child(4) {
-    grid-column:1;
   }
   .visual-card {
     padding:6px 6px 0;
