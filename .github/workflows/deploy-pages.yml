@@ -5,10 +5,8 @@ on:
     branches: [main, staging]
   # Daily at 06:00 Taiwan time: pick up new covers and original songs from YouTube, new fan art from Discord,
   # and the last YouTube / Twitch stream time.
-  # Every hour at :30: catch Topa live on Twitch, whose channel keeps no past broadcasts (see fetch_streams.py).
   schedule:
     - cron: '0 22 * * *'
-    - cron: '30 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -80,15 +78,8 @@ jobs:
           DISCORD_FANART_AUTHOR_IDS: ${{ vars.DISCORD_FANART_AUTHOR_IDS }}
         run: python3 -B .github/scripts/fetch_fanart.py fanart.json fanart-images --known sources/main/index.html
 
-      - name: Reuse the last X account check (hourly runs)
-        # The X lookup runs once a day; the hourly runs keep the result published by the last deployment.
-        if: github.event.schedule == '30 * * * *'
-        continue-on-error: true
-        run: curl -fsS -o x-handles.json https://samoyedtopa1120-cmd.github.io/topa-homepage/data/x-handles.json
-
       - name: Check X accounts named in the fan-art credits
         # Handles whose account X reports as gone are left unlinked. If this check fails, every handle stays linked.
-        if: github.event.schedule != '30 * * * *'
         continue-on-error: true
         run: python3 -B .github/scripts/check_x_handles.py x-handles.json sources/main/index.html sources/staging/index.html --fanart fanart.json
 

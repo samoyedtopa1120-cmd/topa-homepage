@@ -4,9 +4,9 @@ YouTube needs YOUTUBE_API_KEY (the same key as fetch_videos.py). Twitch needs TW
 TWITCH_CLIENT_SECRET from an application registered at https://dev.twitch.tv/console. A platform
 whose keys are missing, or whose lookup fails, is left out of the file; the page then hides its line.
 
-Twitch has no "last went live" field, and Topa's channel does not keep past broadcasts, so the time is
-recorded here: each run (hourly) that finds Topa live writes the start time, and --previous reads the file
-published by the last deployment so that time is kept until a newer stream replaces it.
+Twitch has no "last went live" field. The daily run reads the newest past broadcast (Topa keeps them,
+and Twitch deletes them after 7 days) or the stream in progress; --previous reads the file published by the
+last deployment, so the time stays after the VOD expires, until a newer stream replaces it.
 
 Output: {"youtube": {"started": ISO time, "live": bool, "title": ..., "url": ...}, "twitch": {...}}
 """
