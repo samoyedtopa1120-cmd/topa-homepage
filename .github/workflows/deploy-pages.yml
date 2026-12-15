@@ -5,8 +5,12 @@ on:
     branches: [main, staging]
   # Daily at 06:00 Taiwan time: pick up new covers and original songs from YouTube, new fan art from Discord,
   # and the last YouTube / Twitch stream time.
+  # Every 30 minutes (:10 and :40, away from the busy top of the hour): see whether Topa is live on Twitch.
+  # Her channel keeps no past broadcasts and her streams last at least 45 minutes, so a check every 30 minutes
+  # sees each one. These checks publish only when something changed (see "Decide whether to publish").
   schedule:
     - cron: '0 22 * * *'
+    - cron: '10,40 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -23,6 +27,8 @@ jobs:
     permissions:
       contents: read
       pages: read
+    outputs:
+      publish: ${{ steps.publish.outputs.publish }}
     steps:
       - name: Check out deployment tools
         uses: actions/checkout@v6
@@ -53,23 +59,41 @@ jobs:
           python3 -B .github/scripts/test_x_handles.py
           python3 -B .github/scripts/test_fetch_streams.py
 
-      - name: Fetch covers, original songs and the Shorts playlist from YouTube
-        # A YouTube outage or quota problem must not block deployment: the cards in index.html stay.
-        continue-on-error: true
-        env:
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-        run: python3 -B .github/scripts/fetch_videos.py videos.json --shorts shorts.json
-
       - name: Find when Topa last went live on YouTube and Twitch
+        id: streams
         # Twitch needs TWITCH_CLIENT_ID / TWITCH_CLIENT_SECRET; a platform without keys keeps its line hidden.
         continue-on-error: true
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
-        run: python3 -B .github/scripts/fetch_streams.py streams.json --previous https://samoyedtopa1120-cmd.github.io/topa-homepage/data/streams.json
+        run: python3 -B .github/scripts/fetch_streams.py streams.json --previous https://samoyedtopa1120-cmd.github.io/topa-homepage/data/streams.json --changed-output "$GITHUB_OUTPUT"
+
+      - name: Decide whether to publish
+        id: publish
+        # The 30-minute Twitch checks publish only when the stream times changed: a stream started, is still
+        # live (its "last seen" time moves on), or ended. Pushes, the daily run and manual runs always publish.
+        env:
+          TWITCH_CHECK: ${{ github.event.schedule == '10,40 * * * *' }}
+          CHANGED: ${{ steps.streams.outputs.changed }}
+        run: |
+          if [ "$TWITCH_CHECK" = true ] && [ "$CHANGED" != true ]; then
+            echo "Nothing changed since the last deployment: nothing to publish."
+            echo publish=false >> "$GITHUB_OUTPUT"
+          else
+            echo publish=true >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Fetch covers, original songs and the Shorts playlist from YouTube
+        if: steps.publish.outputs.publish == 'true'
+        # A YouTube outage or quota problem must not block deployment: the cards in index.html stay.
+        continue-on-error: true
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: python3 -B .github/scripts/fetch_videos.py videos.json --shorts shorts.json
 
       - name: Fetch new fan art from the Discord channel
+        if: steps.publish.outputs.publish == 'true'
         # Only posts whose 作品序號 has no card yet are added. A Discord problem must not block deployment.
         continue-on-error: true
         env:
@@ -78,21 +102,31 @@ jobs:
           DISCORD_FANART_AUTHOR_IDS: ${{ vars.DISCORD_FANART_AUTHOR_IDS }}
         run: python3 -B .github/scripts/fetch_fanart.py fanart.json fanart-images --known sources/main/index.html
 
+      - name: Reuse the last X account check (Twitch checks)
+        # The X lookup runs with the daily run and pushes; a Twitch check keeps the result last published.
+        if: steps.publish.outputs.publish == 'true' && github.event.schedule == '10,40 * * * *'
+        continue-on-error: true
+        run: curl -fsS -o x-handles.json "https://samoyedtopa1120-cmd.github.io/topa-homepage/data/x-handles.json?t=$(date +%s)"
+
       - name: Check X accounts named in the fan-art credits
+        if: steps.publish.outputs.publish == 'true' && github.event.schedule != '10,40 * * * *'
         # Handles whose account X reports as gone are left unlinked. If this check fails, every handle stays linked.
         continue-on-error: true
         run: python3 -B .github/scripts/check_x_handles.py x-handles.json sources/main/index.html sources/staging/index.html --fanart fanart.json
 
       - name: Assemble both websites
+        if: steps.publish.outputs.publish == 'true'
         run: python3 -B .github/scripts/build_pages.py sources/main sources/staging _site --videos videos.json --shorts shorts.json --fanart fanart.json --fanart-images fanart-images --x-handles x-handles.json --streams streams.json
 
       - name: Upload combined website
+        if: steps.publish.outputs.publish == 'true'
         uses: actions/upload-pages-artifact@v4
         with:
           path: _site
 
   deploy:
     needs: build
+    if: needs.build.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write

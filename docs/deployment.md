@@ -58,10 +58,10 @@ API 金鑰存放在倉庫的 Settings → Secrets and variables → Actions，�
 
 ## YouTube / Twitch 最後開台時間
 
-「要找多帕，就來這裡」的 YouTube 和 Twitch 連結下方會顯示「最後開台」時間（台灣時間），網頁再依訪客的語言補上「5 小時前」這類相對時間。首頁 Banner 自我介紹下方也有一行「上次開台」，每個平台一顆按鈕，只顯示「8 天前」並連到那場直播的存檔（滑鼠移上去看直播標題與確切時間）；兩個平台都抓不到時就整行隱藏。時間由 `.github/scripts/fetch_streams.py` 在每日同步（台灣時間 06:00）與每次推送時抓取，存成 `streams.json` 交給 `build_pages.py` 的 `render_streams` 填入；抓不到的平台那一行會隱藏，不會顯示錯的時間。
+「要找多帕，就來這裡」的 YouTube 和 Twitch 連結下方會顯示「最後開台」時間（台灣時間），網頁再依訪客的語言補上「5 小時前」這類相對時間。首頁 Banner 自我介紹下方也有一行「上次開台」，每個平台一顆按鈕，只顯示「8 天前」並連到那場直播的存檔（滑鼠移上去看直播標題與確切時間）；兩個平台都抓不到時就整行隱藏。Twitch 正在直播時，兩處都改顯示紅色的「直播中」；關播後的「X 小時前」從關播時間起算（超過一天改以天計）。時間由 `.github/scripts/fetch_streams.py` 在每日同步（台灣時間 06:00）、每次推送，以及每 30 分鐘一次的 Twitch 檢查時抓取，存成 `streams.json` 交給 `build_pages.py` 的 `render_streams` 填入；抓不到的平台那一行會隱藏，不會顯示錯的時間。
 
 - **YouTube**：沿用 `YOUTUBE_API_KEY`。讀頻道最新 100 部上傳，從 `liveStreamingDetails.actualStartTime` 找最近一次真的開始的直播（只排程、還沒開始的不算），每次約用 4 點額度。
-- **Twitch**：用 Helix API，Twitch 沒有「上次開台時間」欄位。正在直播就用 `/streams` 的開始時間，否則用最近一部「過去的直播」（`/videos?type=archive`）的建立時間。多帕有保存過去的直播，Twitch 預設保留 7 天，所以每日同步一定讀得到。每次部署會把 `streams.json` 一起發布到 `data/streams.json`，下一次執行用 `--previous` 讀回來、留下最新的一筆，所以就算超過 7 天沒在 Twitch 開台、VOD 被刪了，時間也會保留到下一場直播。
+- **Twitch**：用 Helix API，Twitch 沒有「上次開台時間」或「關播時間」欄位，多帕也不保存過去的直播，所以改成自己記錄：workflow 每 30 分鐘（每小時 :10 與 :40）用 `/streams` 檢查一次有沒有在直播。多帕每場至少 45 分鐘，30 分鐘檢查一次一定看得到。看到正在直播，就記下開始時間和這次看到的時間（`seen`）；之後某次檢查發現已經關播，就把最後一次看到直播中的時間當成關播時間（`ended`），所以關播時間最多會早約 30 分鐘。每次部署會把 `streams.json` 一起發布到 `data/streams.json`，下一次執行用 `--previous` 讀回來接著記。這些 30 分鐘的檢查只在時間有變（開台、直播中、關播）時才重新部署，其他時候檢查完就結束。GitHub 的排程偶爾會延遲或跳過；網頁若超過 90 分鐘沒有檢查看到直播，就不再顯示「直播中」，改從最後看到的時間算「X 前」。如果哪天有保存過去的直播，會改用 `/videos?type=archive` 的開始時間加長度當作關播時間。
 
 ### Twitch 設定
 

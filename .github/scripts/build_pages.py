@@ -255,19 +255,50 @@ def sync_stamp(document: str, section_id: str, moment) -> str:
 LAST_STREAM = re.compile(r'<small class="link-last" data-last-stream="(\w+)"[^>]*>.*?</small>', re.S)
 
 
+def stream_times(stream):
+    """Start, and for Twitch the last time seen live or the end, in Taiwan time; None if the start is unreadable."""
+    def local(key):
+        try:
+            return datetime.fromisoformat(stream[key].replace('Z', '+00:00')).astimezone(TAIWAN)
+        except (KeyError, TypeError, ValueError):
+            return None
+    started = local('started')
+    if not started:
+        return None
+    seen = local('seen') if stream.get('live') else None
+    ended = None if seen else local('ended')
+    return started, seen, ended
+
+
+def stream_span(started, ended, day_format: str) -> str:
+    """"2026.12.15 21:48–23:10", with the end's date only when it ends on another day."""
+    if not ended:
+        return f'{started:{day_format} %H:%M}'
+    end = f'{ended:%H:%M}' if ended.date() == started.date() else f'{ended:%m.%d %H:%M}'
+    return f'{started:{day_format} %H:%M}–{end}'
+
+
 def render_streams(document: str, streams) -> str:
-    """Fill the "最後開台" line under the YouTube / Twitch links (Taiwan time); unknown platforms stay hidden."""
+    """Fill the "最後開台" line under the YouTube / Twitch links (Taiwan time); unknown platforms stay hidden.
+    A Twitch stream in progress reads "直播中"; once over, the page counts "3 小時前" from its end."""
     def fill(match):
         stream = (streams or {}).get(match[1])
-        if not stream:
+        times = stream and stream_times(stream)
+        if not times:
             return match[0]
-        try:
-            local = datetime.fromisoformat(stream['started'].replace('Z', '+00:00')).astimezone(TAIWAN)
-        except (KeyError, ValueError):
-            return match[0]
+        started, seen, ended = times
+        when = f'datetime="{started.isoformat(timespec="minutes")}"'
+        if seen:
+            # The page falls back to "最後開台" if no check has seen the stream for a while (see script.js).
+            return (f'<small class="link-last is-live" data-last-stream="{match[1]}">'
+                    '<span class="link-live" data-i18n="links.live">直播中</span>'
+                    '<span class="link-ended" data-i18n="links.lastStream" hidden>最後開台</span> '
+                    f'<time {when} data-seen="{seen.isoformat(timespec="minutes")}">{started:%Y.%m.%d %H:%M}</time></small>')
+        if ended:
+            when += f' data-ended="{ended.isoformat(timespec="minutes")}"'
         return (f'<small class="link-last" data-last-stream="{match[1]}">'
                 '<span data-i18n="links.lastStream">最後開台</span> '
-                f'<time datetime="{local.isoformat(timespec="minutes")}">{local:%Y.%m.%d %H:%M}</time></small>')
+                f'<time {when}>{stream_span(started, ended, "%Y.%m.%d")}</time></small>')
     document = LAST_STREAM.sub(fill, document)
     return render_hero_streams(document, streams)
 
@@ -277,7 +308,8 @@ PLATFORM_NAMES = {'youtube': 'YouTube', 'twitch': 'Twitch'}
 
 
 def render_hero_streams(document: str, streams) -> str:
-    """Banner links to the last stream on each platform; the page turns the time into "8 天前"."""
+    """Banner links to the last stream on each platform; the page turns the time into "8 天前"
+    (from the end of a Twitch stream), or shows "直播中" while Twitch is live."""
     filled = False
 
     def fill(match):
@@ -285,18 +317,25 @@ def render_hero_streams(document: str, streams) -> str:
         stream, name = (streams or {}).get(match[1]), match[1]
         if not stream or name not in PLATFORM_NAMES or not stream.get('url'):
             return match[0]
-        try:
-            local = datetime.fromisoformat(stream['started'].replace('Z', '+00:00')).astimezone(TAIWAN)
-        except (KeyError, ValueError):
+        times = stream_times(stream)
+        if not times:
             return match[0]
+        started, seen, ended = times
         filled = True
         # Hovering shows the stream title and the exact time (Taiwan time).
-        title = html.escape(' · '.join(filter(None, (stream.get('title', ''), f'{local:%Y.%m.%d %H:%M} (UTC+8)'))), quote=True)
-        return (f'<a class="hero-last-link" data-hero-stream="{name}" href="{html.escape(stream["url"], quote=True)}" '
+        span = f'{started:%Y.%m.%d %H:%M}–' if seen else stream_span(started, ended, '%Y.%m.%d')
+        title = html.escape(' · '.join(filter(None, (stream.get('title', ''), f'{span} (UTC+8)'))), quote=True)
+        if seen:
+            label = (f'<time datetime="{seen.isoformat(timespec="minutes")}" data-ago data-live>'
+                     '<span data-i18n="hero.live">直播中</span></time>')
+        else:
+            moment = ended or started
+            label = f'<time datetime="{moment.isoformat(timespec="minutes")}" data-ago>{moment:%m/%d %H:%M}</time>'
+        return (f'<a class="hero-last-link{" is-live" if seen else ""}" data-hero-stream="{name}" '
+                f'href="{html.escape(stream["url"], quote=True)}" '
                 f'title="{title}" target="_blank" rel="noopener noreferrer">'
                 f'<svg class="icon" aria-hidden="true"><use href="#icon-{name}"></use></svg>'
-                f'<span class="visually-hidden">{PLATFORM_NAMES[name]} </span>'
-                f'<time datetime="{local.isoformat(timespec="minutes")}" data-ago>{local:%m/%d %H:%M}</time></a>')
+                f'<span class="visually-hidden">{PLATFORM_NAMES[name]} </span>{label}</a>')
 
     document = HERO_STREAM.sub(fill, document)
     if filled:

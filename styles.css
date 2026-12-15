@@ -3267,6 +3267,31 @@ body.modal-open {
   border-color:var(--blue);
   color:var(--blue);
 }
+/* Twitch in progress: "直播中" in red with a pulsing dot */
+.hero-last-link.is-live {
+  border-color:#ef2d4f66;
+  color:#d61f42;
+}
+.hero-last-link.is-live time::before,.link-last.is-live .link-live::before {
+  content:'';
+  display:inline-block;
+  width:7px;
+  height:7px;
+  margin-right:5px;
+  border-radius:50%;
+  background:#ef2d4f;
+  vertical-align:1px;
+  animation:live-pulse 1.4s ease-in-out infinite;
+}
+.link-last.is-live .link-live {
+  color:#d61f42;
+}
+@keyframes live-pulse {
+  50% { opacity:.25; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .hero-last-link.is-live time::before,.link-last.is-live .link-live::before { animation:none; }
+}
 @media(max-width:620px) {
   .hero-last {
     justify-content:center;

@@ -300,36 +300,50 @@ if (secretTabs) {
   tabs.forEach((tab) => { document.getElementById(tab.getAttribute('aria-controls')).hidden = tab.getAttribute('aria-selected') !== 'true'; });
 }
 
-// "最後開台" under the YouTube / Twitch links: the build writes the time, this adds how long ago it was.
-// In the banner the time itself becomes "8 天前" (the exact time stays in the tooltip).
+// "最後開台" under the YouTube / Twitch links: the build writes the time, this adds how long ago it was
+// (from the end of a Twitch stream, when known). In the banner the time itself becomes "8 天前".
+// A Twitch stream in progress shows "直播中". The site is checked every 30 minutes; if no check has seen the
+// stream for LIVE_STALE minutes (a missed or late run), the page counts from the last time it was seen instead.
+const LIVE_STALE = 90;
 const lastStreams = [...document.querySelectorAll('.link-last:not([hidden]) time[datetime], .hero-last-link time[data-ago]')];
+const minutesSince = (text) => Math.round((Date.now() - Date.parse(text)) / 60000);
+const agoText = (relative, minutes) => {
+  const [value, unit] = minutes < 60 ? [-minutes, 'minute']
+    : minutes < 60 * 24 ? [-Math.round(minutes / 60), 'hour'] : [-Math.round(minutes / 1440), 'day'];
+  return relative.format(value, unit);
+};
 const showStreamAgo = () => {
   const language = document.documentElement.lang || 'zh-Hant';
   const relative = 'RelativeTimeFormat' in Intl ? new Intl.RelativeTimeFormat(language, {numeric: 'auto'}) : null;
   lastStreams.forEach((time) => {
     if (time.hasAttribute('data-ago')) {
-      if (!time.dataset.exact) time.dataset.exact = time.textContent;
-      const minutes = Math.round((Date.parse(time.dateTime) - Date.now()) / 60000);
-      if (!relative || Number.isNaN(minutes) || minutes > 0) return;
-      const [value, unit] = -minutes < 60 ? [minutes, 'minute']
-        : -minutes < 60 * 24 ? [Math.round(minutes / 60), 'hour'] : [Math.round(minutes / 1440), 'day'];
-      time.textContent = relative.format(value, unit);
+      if (time.hasAttribute('data-live')) {
+        if (!(minutesSince(time.dateTime) >= LIVE_STALE)) return;
+        time.removeAttribute('data-live');
+        time.closest('.hero-last-link').classList.remove('is-live');
+      }
+      const minutes = minutesSince(time.dateTime);
+      if (!relative || Number.isNaN(minutes) || minutes < 0) return;
+      time.textContent = agoText(relative, minutes);
       return;
     }
-    let ago = time.nextElementSibling;
+    const line = time.closest('.link-last');
+    if (time.dataset.seen) {
+      if (!(minutesSince(time.dataset.seen) >= LIVE_STALE)) return;
+      line.classList.remove('is-live');
+      line.querySelector('.link-live').hidden = true;
+      line.querySelector('.link-ended').hidden = false;
+      time.dataset.ended = time.dataset.seen;
+      delete time.dataset.seen;
+    }
+    let ago = line.querySelector('.link-last-ago');
     if (!ago) {
       ago = document.createElement('span');
       ago.className = 'link-last-ago';
       time.after(ago);
     }
-    const minutes = Math.round((Date.parse(time.dateTime) - Date.now()) / 60000);
-    if (!relative || Number.isNaN(minutes) || minutes > 0) {
-      ago.textContent = '';
-      return;
-    }
-    const [value, unit] = -minutes < 60 ? [minutes, 'minute']
-      : -minutes < 60 * 24 ? [Math.round(minutes / 60), 'hour'] : [Math.round(minutes / 1440), 'day'];
-    ago.textContent = ` · ${relative.format(value, unit)}`;
+    const minutes = minutesSince(time.dataset.ended || time.dateTime);
+    ago.textContent = !relative || Number.isNaN(minutes) || minutes < 0 ? '' : ` · ${agoText(relative, minutes)}`;
   });
 };
 if (lastStreams.length) {
