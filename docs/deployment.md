@@ -44,7 +44,13 @@ API 金鑰存放在倉庫的 Settings → Secrets and variables → Actions，�
 
 ### Shorts 唱歌清單
 
-同一步驟也會讀取播放清單【歌ってみた（Shorts ver.）】（`PLYw3W-AQqDiPCALuh_AeLL4eeeTOwm8oN`，設定在 `fetch_videos.py` 的 `SHORTS_PLAYLIST`），依清單本身的順序替換 index.html 中 `<!-- shorts:start -->` 與 `<!-- shorts:end -->` 之間的直式卡片，縮圖用 YouTube 的直式縮圖 `oardefault.jpg`，點開一樣在網頁裡播放。這部分需要 API 金鑰（RSS 只會給最新 15 支）；抓取失敗時沿用 index.html 裡寫好的卡片。
+同一步驟也會整理 Shorts 唱歌卡片，替換 index.html 中 `<!-- shorts:start -->` 與 `<!-- shorts:end -->` 之間的直式卡片：
+
+1. 先放播放清單【歌ってみた（Shorts ver.）】（`fetch_videos.py` 的 `SHORTS_PLAYLIST`）裡的影片，順序照清單。
+2. 再從頻道的 Shorts 分頁找出標題含「歌ってみた」「covered by」「cover」但沒放進清單的，依發布時間由新到舊補在後面。清單裡現有的每一支標題都有這些字，所以不會漏；多帕忘了加進清單的也會自動出現。
+3. 不想出現的 Short（例如年度總整理、被新版取代的舊版）寫進 `.github/shorts-exclude.txt`，一行一個影片 ID，`#` 後面是註解。清單裡的也能用這份名單隱藏。
+
+縮圖用 YouTube 的直式縮圖（`oardefault`，沒有就用 `oar2`），點開一樣在網頁裡播放。這部分需要 API 金鑰（RSS 只會給最新 15 支）；抓取失敗時沿用 index.html 裡寫好的卡片。Actions 紀錄會寫出「清單幾支、關鍵字補了幾支」。
 
 ## Discord 二創頻道每日同步
 

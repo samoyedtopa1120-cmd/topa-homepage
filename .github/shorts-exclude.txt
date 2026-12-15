@@ -1,0 +1,5 @@
+# Shorts whose title has 歌ってみた / covered by / cover but should not appear in the Shorts row.
+# One YouTube video ID per line; anything after # is a comment.
+# A listed Short is hidden whether it comes from the playlist or from the keyword search.
+
+WeTJlrdHHCE  # 【2025歌ってみたまとめ】a year-end recap, not a single cover

@@ -39,7 +39,7 @@ def split_title(title: str, category: str):
     if '｜' in text or '|' in text:
         song, credit = re.split(r'\s*[｜|]\s*', text, maxsplit=1)
     else:
-        match = re.match(r'(.*?)\s*/?\s*(covered by .+)$', text, re.I)
+        match = re.match(r'(.*?)\s*/?\s*((?:covered|cover) by .+)$', text, re.I)
         song, credit = match.groups() if match else (text, '')
     return song.strip() or title, re.sub(r'\s+', ' ', credit).strip() or DEFAULT_CREDITS[category]
 

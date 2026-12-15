@@ -144,5 +144,28 @@ class BuildPagesTests(unittest.TestCase):
         self.assertNotIn('x<y>', rendered)
         self.assertEqual(render_shorts(page, []), page)
 
+    def test_shorts_playlist_plus_keywords(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        from fetch_videos import excluded_shorts, merge_shorts
+        playlist = [{'id': 'p2', 'title': '【歌ってみた】B'}, {'id': 'p1', 'title': '【歌ってみた】A'}]
+        tab = [
+            {'id': 'p1', 'title': '【歌ってみた】A', 'published': '2026-01-01T00:00:00Z'},
+            {'id': 'old', 'title': '【歌ってみた】舊的', 'published': '2025-01-01T00:00:00Z'},
+            {'id': 'new', 'title': 'bling-bang-bang-born 歌ってみた', 'published': '2026-06-01T00:00:00Z'},
+            {'id': 'cov', 'title': '從前說｜covered by 多帕', 'published': '2025-06-01T00:00:00Z'},
+            {'id': 'talk', 'title': '美國超市好多酷東西！', 'published': '2026-07-01T00:00:00Z'},
+            {'id': 'recap', 'title': '【2025歌ってみたまとめ】', 'published': '2026-12-01T00:00:00Z'},
+            {'id': 'discover', 'title': 'I discovered a cat', 'published': '2026-08-01T00:00:00Z'},
+        ]
+        merged = merge_shorts(playlist, tab, {'recap'})
+        self.assertEqual([item['id'] for item in merged], ['p2', 'p1', 'new', 'cov', 'old'])
+        self.assertEqual([item['id'] for item in merge_shorts(playlist, [], {'p1'})], ['p2'])
+        with tempfile.TemporaryDirectory() as temp:
+            listing = Path(temp) / 'exclude.txt'
+            listing.write_text('# comment\nabc123  # why\n\n  def456\n', encoding='utf-8')
+            self.assertEqual(excluded_shorts(listing), {'abc123', 'def456'})
+            self.assertEqual(excluded_shorts(Path(temp) / 'missing.txt'), set())
+        self.assertIn('WeTJlrdHHCE', excluded_shorts())
+
 if __name__ == '__main__':
     unittest.main()

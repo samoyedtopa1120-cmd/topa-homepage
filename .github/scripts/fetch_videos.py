@@ -22,6 +22,11 @@ API = 'https://www.googleapis.com/youtube/v3/playlistItems'
 RSS = 'https://www.youtube.com/feeds/videos.xml?playlist_id='
 # Topa's 【歌ってみた（Shorts ver.）】 playlist, shown as a row of vertical cards.
 SHORTS_PLAYLIST = 'PLYw3W-AQqDiPCALuh_AeLL4eeeTOwm8oN'
+# The channel's Shorts tab, to catch singing Shorts that never made it into the playlist.
+SHORTS_TAB = 'UUSH' + CHANNEL_ID[2:]
+SINGING_SHORT = re.compile(r'歌ってみた|covered by|\bcover\b', re.I)
+# Shorts that match the keywords but should not be shown (one ID per line, # starts a comment).
+SHORTS_EXCLUDE = Path(__file__).resolve().parents[1] / 'shorts-exclude.txt'
 
 
 def classify(title: str):
@@ -126,14 +131,48 @@ def vertical_thumbnail(video_id: str) -> str:
     return f'https://i.ytimg.com/vi/{video_id}/maxresdefault.jpg'
 
 
+def excluded_shorts(path: Path = SHORTS_EXCLUDE):
+    if not path.exists():
+        return set()
+    ids = set()
+    for line in path.read_text(encoding='utf-8').splitlines():
+        video_id = line.split('#', 1)[0].strip()
+        if video_id:
+            ids.add(video_id)
+    return ids
+
+
+def merge_shorts(playlist, tab, excluded=frozenset()):
+    """The playlist first, in its own order; then singing Shorts it is missing, newest first.
+
+    playlist / tab: [{id, title, published}]. A Short is "singing" when its title says 歌ってみた,
+    covered by or cover, which is true of every Short Topa has put in the playlist so far.
+    """
+    seen = set(excluded)
+    merged = []
+    for item in playlist:
+        if item['id'] not in seen:
+            seen.add(item['id'])
+            merged.append({'id': item['id'], 'title': item['title']})
+    extras = [item for item in tab if item['id'] not in seen and SINGING_SHORT.search(item['title'])]
+    extras.sort(key=lambda item: item.get('published', ''), reverse=True)
+    merged += [{'id': item['id'], 'title': item['title']} for item in extras]
+    return merged
+
+
 def fetch_shorts():
-    """Every Short in the playlist, in the playlist's own order. Needs the API: RSS would only give 15."""
+    """Singing Shorts: the playlist plus keyword matches from the Shorts tab. Needs the API (RSS gives 15)."""
     key = os.environ.get('YOUTUBE_API_KEY', '').strip()
     if not key:
         raise ValueError('YOUTUBE_API_KEY is not set, and RSS only lists 15 of the Shorts')
-    return [{'id': item['id'], 'title': item['title'], 'thumbnail': vertical_thumbnail(item['id'])}
-            for item in from_api(key, SHORTS_PLAYLIST)]
-
+    playlist = from_api(key, SHORTS_PLAYLIST)
+    tab = from_api(key, SHORTS_TAB)
+    shorts = merge_shorts(playlist, tab, excluded_shorts())
+    added = len(shorts) - len([item for item in playlist if item['id'] not in excluded_shorts()])
+    print(f'Shorts: {len(playlist)} in the playlist, {added} more found by keyword in the Shorts tab.')
+    for short in shorts:
+        short['thumbnail'] = vertical_thumbnail(short['id'])
+    return shorts
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
