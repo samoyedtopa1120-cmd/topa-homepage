@@ -3107,8 +3107,12 @@ body.modal-open {
   font-size:15px;
   line-height:1.8;
 }
+.secret-srcs {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
 .secret-list .secret-src {
-  align-self:flex-start;
   display:inline-flex;
   align-items:center;
   gap:5px;
@@ -3147,4 +3151,11 @@ body.modal-open {
   .secret-tabs { gap:6px; margin-bottom:20px; }
   .secret-tabs button { padding:6px 7px 6px 12px; font-size:12px; }
   .secret-more { text-align:left; }
+}
+@media (max-width:620px) {
+  .secret-list li { padding-left:34px; padding-right:12px; }
+  .secret-list li:before { left:14px; }
+  .secret-srcs { gap:5px; }
+  .secret-list .secret-src { gap:3px; padding:1px 8px 1px 4px; font-size:11px; letter-spacing:-.01em; }
+  .secret-src .icon { width:15px; height:15px; }
 }
