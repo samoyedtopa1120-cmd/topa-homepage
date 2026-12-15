@@ -37,7 +37,7 @@ https://samoyedtopa1120-cmd.github.io/topa-homepage/
 - `.github/scripts/fetch_videos.py` - 每日從 YouTube 同步翻唱與原創曲（見 `docs/deployment.md`）
 - `.github/scripts/fetch_fanart.py` - 每日從 Discord 二創頻道同步新作品（見 `docs/deployment.md`）
 - `.github/scripts/check_x_handles.py` - 每日檢查二創作者的 X 帳號，失效的不加連結（見 `docs/deployment.md`）
-- 「多帕的小秘密」區塊 - 從 [topa-secrets](https://github.com/samoyedtopa1120-cmd/topa-secrets) 挑出的 56 件小事，分 8 個頁籤，每件附上秘密資料裡列出的所有直播時間點（點了在網頁裡從那一秒開始播）；手動整理，秘密資料更新時要自己挑新的加進 `index.html` 與 `i18n.js`。感情、身體狀況與家人相關的內容刻意不放
+- 「多帕的小秘密」區塊 - 從 [topa-secrets](https://github.com/samoyedtopa1120-cmd/topa-secrets) 挑出的 56 件小事，分 8 個頁籤，每件附上秘密資料裡列出的所有直播時間點，標籤顯示「直播標題 · 日期」（標題太長用 … 截斷，滑鼠移上去看完整標題與時間點；點了在網頁裡從那一秒開始播）；手動整理，秘密資料更新時要自己挑新的加進 `index.html` 與 `i18n.js`。感情、身體狀況與家人相關的內容刻意不放
 - `docs/content-inventory.md` - 改版前完整文字、連結與素材摘錄
 - `docs/original-content.json` - 改版前結構化內容清單
 - `docs/redesign-notes.md` - 設計、文案改寫及驗證紀錄

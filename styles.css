@@ -3341,3 +3341,36 @@ body.modal-open {
     bottom:6px;
   }
 }
+
+/* Secret sources show "stream title · date"; a long title is cut with … (full title and time in the tooltip) */
+.secret-list .secret-src {
+  max-width:100%;
+  min-width:0;
+}
+.secret-src .icon {
+  flex:none;
+}
+.secret-src-title {
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-weight:700;
+}
+.secret-src time {
+  flex:none;
+  white-space:nowrap;
+}
+.secret-src time:before {
+  content:'· ';
+}
+/* Let the cards shrink so a long title is cut instead of widening the page */
+.secret-list > li,.secret-srcs {
+  min-width:0;
+}
+.secret-list {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+@media (max-width:760px) {
+  .secret-list { grid-template-columns:minmax(0,1fr); }
+}
