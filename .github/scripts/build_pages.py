@@ -114,7 +114,7 @@ def render_videos(document: str, songs) -> str:
     return VIDEO_BLOCK.sub(lambda m: f'{m[1]}\n{cards}\n{m[3]}', document, count=1)
 
 
-STAT_NUMBER = re.compile(r'(data-stat="(original|cover|short)">)\d*(<)')
+STAT_NUMBER = re.compile(r'(data-stat="(all|original|cover|short)">)\d*(<)')
 
 
 def render_stats(document: str) -> str:
@@ -125,6 +125,7 @@ def render_stats(document: str) -> str:
     if videos:
         counts['original'] = videos[2].count('data-category="original"')
         counts['cover'] = videos[2].count('data-category="cover"')
+        counts['all'] = videos[2].count('class="video-card')
     if shorts:
         counts['short'] = shorts[2].count('class="short-card"')
     return STAT_NUMBER.sub(lambda m: f'{m[1]}{counts[m[2]]}{m[3]}' if m[2] in counts else m[0], document)

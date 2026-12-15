@@ -54,7 +54,7 @@ API 金鑰存放在倉庫的 Settings → Secrets and variables → Actions，�
 
 ### 作品統計
 
-「今天想聽哪一首？」標題下的三格數字（原創曲、Cover 翻唱、Shorts 短版翻唱）由 `build_pages.py` 的 `render_stats` 在打包時直接數頁面上的卡片填入，所以每次同步後都會跟著更新，不用手動改；同步失敗時就是 index.html 裡寫好的卡片數。
+分類頁籤（全部作品、翻唱、原創）與「Shorts 短版翻唱」標題旁的數字由 `build_pages.py` 的 `render_stats` 在打包時直接數頁面上的卡片填入，所以每次同步後都會跟著更新，不用手動改；同步失敗時就是 index.html 裡寫好的卡片數。
 
 ## Discord 二創頻道每日同步
 

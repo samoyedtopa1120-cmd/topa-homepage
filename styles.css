@@ -2981,69 +2981,37 @@ body.modal-open {
   }
 }
 
-/* Song counts above the filters: filled in at build time from the synced lists. */
-.media-stats {
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:14px;
-  margin:-8px 0 30px;
-}
-.media-stat {
-  --tone:var(--blue);
-  --wash:#eaf5fc;
-  position:relative;
-  overflow:hidden;
-  display:flex;
-  flex-direction:column-reverse;
-  justify-content:flex-end;
-  gap:2px;
-  padding:16px 22px 15px;
-  border:1px solid var(--line);
+/* Song counts next to the filter tabs and the Shorts title, filled in at build time. */
+.tab-count {
+  display:inline-block;
+  min-width:1.9em;
+  margin-left:7px;
+  padding:0 7px;
   border-radius:20px;
-  background:linear-gradient(135deg,var(--wash),#fff 70%);
-}
-.media-stat.is-original { --tone:#e2588a; --wash:#fff0f5; }
-.media-stat.is-short { --tone:#2f95c9; --wash:#ecf8fd; }
-.media-stat:after {
-  content:"";
-  position:absolute;
-  right:-26px;
-  top:-26px;
-  width:88px;
-  height:88px;
-  border-radius:50%;
-  background:var(--tone);
-  opacity:.08;
-}
-.media-stat dt {
-  color:var(--muted);
-  font-size:13px;
-  font-weight:800;
-  letter-spacing:.04em;
-}
-.media-stat dd {
-  margin:0;
-  display:flex;
-  align-items:baseline;
-  gap:5px;
-  color:var(--tone);
-}
-.stat-num {
-  font-family:var(--round);
-  font-size:40px;
-  line-height:1.15;
+  background:#fff;
+  color:var(--blue);
+  font-size:11px;
+  font-weight:900;
+  line-height:1.75;
+  text-align:center;
   font-variant-numeric:tabular-nums;
+  vertical-align:1px;
 }
-.stat-unit {
-  font-size:14px;
-  font-weight:800;
+.filters button[aria-pressed=true] .tab-count {
+  background:rgba(255,255,255,.24);
+  color:#fff;
 }
-.stat-unit:empty { display:none; }
+.shorts-head h3 .tab-count {
+  background:var(--pale);
+  font-family:var(--font);
+  font-size:13px;
+  vertical-align:3px;
+}
 @media (max-width:620px) {
-  .media-stats { gap:8px; margin-bottom:24px; }
-  .media-stat { padding:12px 12px 11px; border-radius:16px; }
-  .media-stat:after { width:60px; height:60px; right:-20px; top:-20px; }
-  .media-stat dt { font-size:11px; line-height:1.5; letter-spacing:0; }
-  .stat-num { font-size:28px; }
-  .stat-unit { font-size:12px; }
+  .filters button { padding-inline:4px; white-space:nowrap; }
+  .filters .tab-count { margin-left:4px; padding:0 5px; min-width:1.6em; font-size:10px; }
+}
+@media (max-width:380px) {
+  .filters { gap:3px; }
+  .filters button { font-size:11px; }
 }
