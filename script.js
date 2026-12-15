@@ -217,11 +217,13 @@ if (typeof dialog.showModal === 'function') {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       const image = link.querySelector('img');
-      const card = link.closest('.fanart-card, .visual-card');
+      const card = link.closest('.fanart-card, .visual-card, .ref-sheet');
       const author = card.querySelector('.fanart-author');
+      // Fan art names its artist; key visuals are by Rocks; the reference sheet shows its name only.
+      const credit = author ? author.textContent.trim() : card.classList.contains('visual-card') ? t('ui.byRocks') : '';
       dialogImage.src = link.href;
       dialogImage.alt = image.alt;
-      dialogCaption.textContent = `${image.alt} · ${author ? author.textContent.trim() : t('ui.byRocks')}`;
+      dialogCaption.textContent = credit ? `${image.alt} · ${credit}` : image.alt;
       dialog.showModal();
       document.body.classList.add('modal-open');
     });

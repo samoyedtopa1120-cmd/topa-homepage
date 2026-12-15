@@ -3280,3 +3280,64 @@ body.modal-open {
     font-size:12px;
   }
 }
+
+/* Reference sheet under the lore cards; click to enlarge */
+.ref-sheet {
+  margin:44px 0 0;
+  padding:10px 10px 0;
+  background:white;
+  border:1px solid #dcecf6;
+  border-radius:18px;
+  box-shadow:0 8px 24px -12px #235c8530;
+}
+.ref-sheet .image-open {
+  border-radius:12px;
+  overflow:hidden;
+}
+.ref-sheet img {
+  width:100%;
+  height:auto;
+  aspect-ratio:2000/827;
+  transition:transform .4s var(--bounce);
+}
+.ref-sheet .image-open:hover img {
+  transform:scale(1.015);
+}
+.ref-sheet figcaption {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:4px 12px;
+  padding:12px 8px 14px;
+  font-size:13px;
+  color:var(--muted);
+}
+.ref-sheet-label {
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.09em;
+  text-transform:uppercase;
+  color:var(--blue);
+}
+@media (max-width:620px) {
+  .ref-sheet {
+    margin-top:32px;
+    padding:6px 6px 0;
+    border-radius:14px;
+  }
+  .ref-sheet .image-open {
+    border-radius:9px;
+  }
+  .ref-sheet figcaption {
+    font-size:12px;
+    padding:10px 6px 12px;
+  }
+  .ref-sheet .zoom-mark {
+    opacity:1;
+    transform:none;
+    width:28px;
+    height:28px;
+    right:6px;
+    bottom:6px;
+  }
+}

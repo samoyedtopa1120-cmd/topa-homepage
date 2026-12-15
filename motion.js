@@ -143,7 +143,7 @@
   // Content slides up as it scrolls into view, a few items at a time.
   if (calm || !('IntersectionObserver' in window)) return;
   const groups = [
-    '.section-head', '.profile-prose > p', '.facts > *', '.lore-grid > article', '.activity-grid > article',
+    '.section-head', '.profile-prose > p', '.facts > *', '.lore-grid > article', '.ref-sheet', '.activity-grid > article',
     '.traits-panel > *', '.video-grid > .video-card', '.visual-grid > *', '.timeline > article',
     '.credit-list > *', '.secret-tabs', '.secret-panels', '.fanart-grid > .fanart-card', '.link-list > a', '.gallery-more', '.video-more', '.shorts-block',
   ];
