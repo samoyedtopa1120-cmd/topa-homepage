@@ -44,6 +44,18 @@ class FetchStreamsTests(unittest.TestCase):
         self.assertIn('data-last-stream="twitch" hidden', rendered)
         self.assertEqual(render_streams(PAGE, None), PAGE)
 
+    def test_banner_links_to_the_last_stream(self):
+        hero = ('<p class="hero-last" hidden><span data-i18n="hero.lastStream">上次開台</span>'
+                '<a class="hero-last-link" data-hero-stream="youtube" hidden></a>'
+                '<a class="hero-last-link" data-hero-stream="twitch" hidden></a></p>')
+        self.assertEqual(render_streams(hero, {}), hero, 'No data keeps the banner line hidden')
+        rendered = render_streams(hero, {'youtube': {'started': '2026-12-07T13:10:48Z', 'title': 'A&B',
+                                                     'url': 'https://www.youtube.com/watch?v=abc'}})
+        self.assertIn('<p class="hero-last">', rendered)
+        self.assertIn('href="https://www.youtube.com/watch?v=abc" title="A&amp;B · 2026.12.07 21:10 (UTC+8)"', rendered)
+        self.assertIn('<time datetime="2026-12-07T21:10+08:00" data-ago>12/07 21:10</time>', rendered)
+        self.assertIn('data-hero-stream="twitch" hidden></a>', rendered)
+
 
 if __name__ == '__main__':
     unittest.main()

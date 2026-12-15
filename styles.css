@@ -3225,3 +3225,57 @@ body.modal-open {
 .link-last time {
   font-variant-numeric:tabular-nums;
 }
+
+/* Banner: "上次開台 ▶ 8 天前", one link per platform, filled at build time */
+.hero-last {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px 10px;
+  margin-top:20px;
+  font-size:13px;
+  font-weight:800;
+  color:var(--muted);
+}
+.hero-last[hidden] {
+  display:none;
+}
+.hero-last-dot {
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#ef2d4f;
+  box-shadow:0 0 0 4px #ef2d4f22;
+}
+.hero-last-link[hidden] {
+  display:none;
+}
+.hero-last-link {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 12px 4px 8px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:white;
+  color:var(--ink);
+  transition:transform .3s var(--bounce),border-color .2s,color .2s;
+}
+.hero-last-link .icon {
+  width:18px;
+  height:18px;
+}
+.hero-last-link[data-hero-stream="youtube"] .icon { color:#e0524a; }
+.hero-last-link[data-hero-stream="twitch"] .icon { color:#8a5cd6; }
+.hero-last-link:hover,.hero-last-link:focus-visible {
+  transform:translateY(-2px);
+  border-color:var(--blue);
+  color:var(--blue);
+}
+@media(max-width:620px) {
+  .hero-last {
+    justify-content:center;
+    margin-top:16px;
+    font-size:12px;
+  }
+}

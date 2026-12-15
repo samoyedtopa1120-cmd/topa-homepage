@@ -299,11 +299,21 @@ if (secretTabs) {
 }
 
 // "最後開台" under the YouTube / Twitch links: the build writes the time, this adds how long ago it was.
-const lastStreams = [...document.querySelectorAll('.link-last:not([hidden]) time[datetime]')];
+// In the banner the time itself becomes "8 天前" (the exact time stays in the tooltip).
+const lastStreams = [...document.querySelectorAll('.link-last:not([hidden]) time[datetime], .hero-last-link time[data-ago]')];
 const showStreamAgo = () => {
   const language = document.documentElement.lang || 'zh-Hant';
   const relative = 'RelativeTimeFormat' in Intl ? new Intl.RelativeTimeFormat(language, {numeric: 'auto'}) : null;
   lastStreams.forEach((time) => {
+    if (time.hasAttribute('data-ago')) {
+      if (!time.dataset.exact) time.dataset.exact = time.textContent;
+      const minutes = Math.round((Date.parse(time.dateTime) - Date.now()) / 60000);
+      if (!relative || Number.isNaN(minutes) || minutes > 0) return;
+      const [value, unit] = -minutes < 60 ? [minutes, 'minute']
+        : -minutes < 60 * 24 ? [Math.round(minutes / 60), 'hour'] : [Math.round(minutes / 1440), 'day'];
+      time.textContent = relative.format(value, unit);
+      return;
+    }
     let ago = time.nextElementSibling;
     if (!ago) {
       ago = document.createElement('span');

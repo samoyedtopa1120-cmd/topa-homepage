@@ -268,7 +268,40 @@ def render_streams(document: str, streams) -> str:
         return (f'<small class="link-last" data-last-stream="{match[1]}">'
                 '<span data-i18n="links.lastStream">最後開台</span> '
                 f'<time datetime="{local.isoformat(timespec="minutes")}">{local:%Y.%m.%d %H:%M}</time></small>')
-    return LAST_STREAM.sub(fill, document)
+    document = LAST_STREAM.sub(fill, document)
+    return render_hero_streams(document, streams)
+
+
+HERO_STREAM = re.compile(r'<a class="hero-last-link" data-hero-stream="(\w+)" hidden></a>')
+PLATFORM_NAMES = {'youtube': 'YouTube', 'twitch': 'Twitch'}
+
+
+def render_hero_streams(document: str, streams) -> str:
+    """Banner links to the last stream on each platform; the page turns the time into "8 天前"."""
+    filled = False
+
+    def fill(match):
+        nonlocal filled
+        stream, name = (streams or {}).get(match[1]), match[1]
+        if not stream or name not in PLATFORM_NAMES or not stream.get('url'):
+            return match[0]
+        try:
+            local = datetime.fromisoformat(stream['started'].replace('Z', '+00:00')).astimezone(TAIWAN)
+        except (KeyError, ValueError):
+            return match[0]
+        filled = True
+        # Hovering shows the stream title and the exact time (Taiwan time).
+        title = html.escape(' · '.join(filter(None, (stream.get('title', ''), f'{local:%Y.%m.%d %H:%M} (UTC+8)'))), quote=True)
+        return (f'<a class="hero-last-link" data-hero-stream="{name}" href="{html.escape(stream["url"], quote=True)}" '
+                f'title="{title}" target="_blank" rel="noopener noreferrer">'
+                f'<svg class="icon" aria-hidden="true"><use href="#icon-{name}"></use></svg>'
+                f'<span class="visually-hidden">{PLATFORM_NAMES[name]} </span>'
+                f'<time datetime="{local.isoformat(timespec="minutes")}" data-ago>{local:%m/%d %H:%M}</time></a>')
+
+    document = HERO_STREAM.sub(fill, document)
+    if filled:
+        document = document.replace('<p class="hero-last" hidden>', '<p class="hero-last">', 1)
+    return document
 
 
 def build(main: Path, staging: Path, output: Path, songs=(), fanart=(), fanart_images: Path = None,
