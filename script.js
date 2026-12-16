@@ -72,6 +72,60 @@ videoToggle.addEventListener('click', () => {
 });
 updateVideos();
 
+// Popups grow out of what was clicked and shrink back into it when closed; the dark background fades.
+// With reduced motion they only fade.
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const POPUP_SHADE = ['rgba(10, 26, 39, 0)', 'rgba(10, 26, 39, 0.95)'];
+const usableRect = (element) => {
+  const rect = element && element.getBoundingClientRect();
+  return rect && rect.width && rect.height ? rect : null;
+};
+// The transform that puts a box drawn at "to" over "from" (whole box visible, centred).
+const flyFrom = (from, to) => {
+  const scale = Math.min(from.width / to.width, from.height / to.height);
+  const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+  const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+  return `translate(${dx}px, ${dy}px) scale(${scale})`;
+};
+function popupOpen(popup, content, from, to) {
+  const extras = [...popup.querySelectorAll(':scope > .lightbox-close, :scope > p')];
+  if (reduceMotion.matches || !from || !to) {
+    popup.animate([{opacity: 0}, {opacity: 1}], {duration: 180, easing: 'ease-out'});
+    return;
+  }
+  popup.animate([{backgroundColor: POPUP_SHADE[0]}, {backgroundColor: POPUP_SHADE[1]}], {duration: 320, easing: 'ease-out'});
+  content.animate([{transform: flyFrom(from, to)}, {transform: 'none'}], {duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)'});
+  extras.forEach((extra) => extra.animate([{opacity: 0}, {opacity: 0, offset: 0.6}, {opacity: 1}], {duration: 420}));
+}
+function popupClose(popup, content, from, to) {
+  if (popup.dataset.closing) return;
+  popup.dataset.closing = 'true';
+  const extras = [...popup.querySelectorAll(':scope > .lightbox-close, :scope > p')];
+  // A timer backs up the animation: a hidden tab pauses animations, and the popup must still close.
+  let fallback = 0;
+  const done = () => {
+    clearTimeout(fallback);
+    if (!popup.dataset.closing) return;
+    delete popup.dataset.closing;
+    popup.close();
+  };
+  fallback = setTimeout(done, 450);
+  if (reduceMotion.matches || !from || !to) {
+    popup.animate([{opacity: 1}, {opacity: 0}], {duration: 150, easing: 'ease-in', fill: 'forwards'}).finished.then(done, done);
+    return;
+  }
+  extras.forEach((extra) => extra.animate([{opacity: 1}, {opacity: 0}], {duration: 120, fill: 'forwards'}));
+  popup.animate([{backgroundColor: POPUP_SHADE[1]}, {backgroundColor: POPUP_SHADE[0]}], {duration: 280, easing: 'ease-in', fill: 'forwards'});
+  content.animate([{transform: 'none'}, {transform: flyFrom(from, to)}], {duration: 280, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards'})
+    .finished.then(done, done);
+}
+// A closed popup drops the animations that held its last frame, so it opens cleanly next time.
+document.querySelectorAll('#image-dialog, #video-dialog').forEach((popup) => {
+  popup.addEventListener('close', () => {
+    [popup, ...popup.querySelectorAll('*')].forEach((element) => element.getAnimations().forEach((animation) => animation.cancel()));
+  });
+});
+
 // Videos play in place; a modified click (new tab) still opens YouTube.
 const videoDialog = document.querySelector('#video-dialog');
 const videoFrame = videoDialog.querySelector('.video-frame');
@@ -108,14 +162,21 @@ if (typeof videoDialog.showModal === 'function') {
     const released = link.querySelector('time');
     const details = [title, credit && credit.textContent.trim(), released && released.textContent.trim()];
     videoCaption.replaceChildren(`${details.filter(Boolean).join(' · ')}　`, youtube);
+    videoSource = link.querySelector('img') || link;
     videoDialog.showModal();
     document.body.classList.add('modal-open');
+    popupOpen(videoDialog, videoFrame, usableRect(videoSource), usableRect(videoFrame));
   });
-  videoDialog.querySelector('.lightbox-close').addEventListener('click', () => videoDialog.close());
+  let videoSource = null;
+  const closeVideo = () => popupClose(videoDialog, videoFrame, usableRect(videoSource), usableRect(videoFrame));
+  videoDialog.querySelector('.lightbox-close').addEventListener('click', closeVideo);
+  // The popup covers the screen: a click on the dark area around the player closes it.
   videoDialog.addEventListener('click', (event) => {
-    if (event.target !== videoDialog) return;
-    const bounds = videoDialog.getBoundingClientRect();
-    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) videoDialog.close();
+    if (event.target === videoDialog) closeVideo();
+  });
+  videoDialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closeVideo();
   });
   videoDialog.addEventListener('close', () => {
     document.body.classList.remove('modal-open');
@@ -212,8 +273,18 @@ const dialog = document.querySelector('#image-dialog');
 const dialogImage = document.querySelector('#lightbox-image');
 const dialogCaption = document.querySelector('#lightbox-caption');
 if (typeof dialog.showModal === 'function') {
+  let imageSource = null;
+  // Where the picture sits on screen: fitted inside the popup, keeping its proportions.
+  const imageBox = () => {
+    const width = dialogImage.naturalWidth;
+    const height = dialogImage.naturalHeight;
+    if (!width || !height) return null;
+    const scale = Math.min(dialog.clientWidth / width, dialog.clientHeight / height);
+    return new DOMRect((dialog.clientWidth - width * scale) / 2, (dialog.clientHeight - height * scale) / 2, width * scale, height * scale);
+  };
+  const closeImage = () => popupClose(dialog, dialogImage, usableRect(imageSource), imageBox());
   document.querySelectorAll('.image-open').forEach((link) => {
-    link.addEventListener('click', (event) => {
+    link.addEventListener('click', async (event) => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       const image = link.querySelector('img');
@@ -224,14 +295,24 @@ if (typeof dialog.showModal === 'function') {
       dialogImage.src = link.href;
       dialogImage.alt = image.alt;
       dialogCaption.textContent = credit ? `${image.alt} · ${credit}` : image.alt;
+      imageSource = image;
+      dialogImage.style.visibility = 'hidden';
       dialog.showModal();
       document.body.classList.add('modal-open');
+      // The thumbnail is usually the same file, so the picture is ready at once; wait briefly otherwise.
+      await Promise.race([dialogImage.decode().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 400))]);
+      dialogImage.style.visibility = '';
+      popupOpen(dialog, dialogImage, usableRect(image), imageBox());
     });
   });
-  dialog.querySelector('.lightbox-close').addEventListener('click', () => dialog.close());
+  dialog.querySelector('.lightbox-close').addEventListener('click', closeImage);
   // The picture fills the screen, so a click anywhere on it (or on the dark edges) closes it.
   dialog.addEventListener('click', (event) => {
-    if (event.target === dialog || event.target === dialogImage) dialog.close();
+    if (event.target === dialog || event.target === dialogImage) closeImage();
+  });
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closeImage();
   });
   dialog.addEventListener('close', () => {
     document.body.classList.remove('modal-open');
