@@ -1102,6 +1102,14 @@ html.lang-pending body {
   font-size:12px;
   color:var(--blue);
 }
+.footer-legal {
+  display:grid;
+  gap:4px;
+}
+.footer-copy {
+  font-weight:700;
+  letter-spacing:.02em;
+}
 /* Image lightbox: the picture fills the screen, no white frame; the caption sits over its bottom edge */
 #image-dialog {
   width:100vw;
@@ -1908,7 +1916,7 @@ body.modal-open {
     text-align:center;
     gap:13px;
   }
-  .footer-bottom>span {
+  .footer-legal>span {
     font-size:9px;
   }
   .lightbox-close {

@@ -348,3 +348,6 @@ if (lastStreams.length) {
   showStreamAgo();
   document.addEventListener('topa:language', showStreamAgo);
 }
+
+// Copyright line in the footer: "© 2024–<this year>".
+document.querySelectorAll('.footer-year').forEach((year) => { year.textContent = new Date().getFullYear(); });
