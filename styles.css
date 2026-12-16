@@ -1,4 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@400;500&family=Nunito:wght@400;600;700;800;900&display=swap');
+/* Huninn (粉圓) fills in Traditional Chinese characters that Kiwi Maru lacks, such as 帕 at weight 500. */
+@import url('https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@400;500&family=Huninn&family=Nunito:wght@400;600;700;800;900&display=swap');
 :root {
   --blue:#287bb9;
   --deep:#235c85;
@@ -9,7 +10,7 @@
   --white:#fff;
   --radius:24px;
   --font:'Nunito','PingFang TC','Microsoft JhengHei',sans-serif;
-  --round:'Kiwi Maru','PingFang TC','Microsoft JhengHei',sans-serif;
+  --round:'Kiwi Maru','Huninn','PingFang TC','Microsoft JhengHei',sans-serif;
 }
 * {
   box-sizing:border-box;
