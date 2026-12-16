@@ -2538,6 +2538,7 @@ body.modal-open {
 .link-list>.link-mail { --accent:#287bb9; --tint:#dfeefa; }
 .link-list>.link-playlist { --accent:#e0628f; --tint:#fde5ee; }
 .link-list>.link-secret { --accent:#2f97a3; --tint:#dcf2f4; }
+.link-list>.link-sports { --accent:#e5762c; --tint:#fde9dc; }
 .link-list>.link-merch { --accent:#d9921a; --tint:#fdf0d6; }
 .link-list>.link-house { --accent:#5f9f2f; --tint:#e8f5dc; }
 .link-pick {
@@ -2937,6 +2938,70 @@ body.modal-open {
 }
 .timeline-link.is-members {
   color:var(--muted);
+}
+
+/* Polaroid photo beside each timeline entry: the video's thumbnail; it opens the same video */
+.timeline article {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 210px;
+  column-gap:30px;
+  align-items:start;
+}
+.timeline article > :not(.timeline-photo) {
+  grid-column:1;
+}
+.timeline-photo {
+  grid-column:2;
+  grid-row:1 / span 4;
+  display:block;
+  margin-top:4px;
+  padding:8px 8px 0;
+  background:#fff;
+  border-radius:3px;
+  box-shadow:0 1px 2px #0d2b4414,0 10px 22px #2c648824;
+  rotate:2.5deg;
+  transition:rotate .4s var(--bounce),translate .4s var(--bounce),box-shadow .3s;
+}
+.timeline article:nth-child(even) .timeline-photo {
+  rotate:-2deg;
+}
+.timeline-photo img {
+  display:block;
+  width:100%;
+  aspect-ratio:16/10;
+  object-fit:cover;
+  background:var(--pale);
+}
+.timeline-photo span {
+  display:block;
+  padding:8px 0 10px;
+  text-align:center;
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.08em;
+  color:#7f97a8;
+  font-variant-numeric:tabular-nums;
+}
+.timeline-photo:hover {
+  rotate:0deg;
+  translate:0 -4px;
+  box-shadow:0 1px 2px #0d2b4414,0 16px 30px #2c648838;
+}
+@media(max-width:620px) {
+  .timeline article {
+    grid-template-columns:minmax(0,1fr);
+  }
+  .timeline-photo {
+    grid-column:1;
+    grid-row:auto;
+    width:min(250px,86%);
+    margin:14px 0 4px 4px;
+    padding:6px 6px 0;
+  }
+  .timeline-photo span {
+    padding:6px 0 8px;
+    font-size:11px;
+  }
 }
 
 /* Song filter: cards pop in again on every switch (motion.js adds .filter-in) */

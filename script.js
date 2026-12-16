@@ -81,9 +81,9 @@ function videoId(link) {
   return /^[\w-]{11}$/.test(id || '') ? id : null;
 }
 if (typeof videoDialog.showModal === 'function') {
-  // Video cards, the vertical Shorts cards and the timeline's video buttons all play in the same dialog.
+  // Video cards, the vertical Shorts cards and the timeline's video buttons and photos all play in the same dialog.
   document.addEventListener('click', (event) => {
-    const link = event.target.closest('.video-card, .short-card, .timeline-link[data-video-id], .secret-src[data-video-id]');
+    const link = event.target.closest('.video-card, .short-card, .timeline-link[data-video-id], .timeline-photo[data-video-id], .secret-src[data-video-id]');
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const id = videoId(link);
     if (!id) return;

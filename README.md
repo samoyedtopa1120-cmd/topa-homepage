@@ -19,6 +19,7 @@ https://samoyedtopa1120-cmd.github.io/topa-homepage/
 - [X / Twitter](https://x.com/topa1120)
 - [Instagram](https://www.instagram.com/topa._.1120/)
 - [Discord](https://discord.com/invite/Zx7xM9aJVY)
+- [多帕運動會](https://github.com/samoyedtopa1120-cmd/sports-days/tree/main)
 - [薩摩耶之家（買周邊）](https://samoyedtopa1120-cmd.github.io/topa-store/)
 - [買動漫周邊](https://www.myacg.com.tw/seller_market.php?seller=552667)
 - [綠界贊助](https://payment.ecpay.com.tw/Broadcaster/Donate/85C7382313C1128C863B7826B020375C)
