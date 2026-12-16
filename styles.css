@@ -1102,16 +1102,20 @@ html.lang-pending body {
   font-size:12px;
   color:var(--blue);
 }
+/* Image lightbox: the picture fills the screen, no white frame; the caption sits over its bottom edge */
 #image-dialog {
-  max-width:94vw;
-  width:fit-content;
-  max-height:94vh;
-  padding:45px 20px 17px;
+  width:100vw;
+  height:100vh;
+  height:100dvh;
+  max-width:none;
+  max-height:none;
+  margin:0;
+  padding:0;
   border:0;
-  border-radius:16px;
-  background:#fff;
-  color:var(--ink);
-  box-shadow:0 20px 80px #102a4540;
+  border-radius:0;
+  background:#0a1a27f2;
+  color:#fff;
+  overflow:hidden;
 }
 #image-dialog::backdrop,#video-dialog::backdrop {
   background:#143752bd;
@@ -1157,15 +1161,37 @@ html.lang-pending body {
   min-width:250px;
 }
 #lightbox-image {
-  max-height:76vh;
-  max-width:85vw;
+  display:block;
+  width:100%;
+  height:100%;
   object-fit:contain;
-  margin:auto;
+  cursor:zoom-out;
 }
 #lightbox-caption {
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:0;
+  margin:0;
+  padding:36px 20px calc(16px + env(safe-area-inset-bottom));
+  background:linear-gradient(#0a1a2700,#0a1a27cc);
+  color:#fff;
   text-align:center;
   font-size:14px;
-  margin-top:12px;
+  font-weight:700;
+  pointer-events:none;
+}
+#lightbox-caption:empty {
+  display:none;
+}
+#image-dialog .lightbox-close {
+  position:absolute;
+  top:calc(14px + env(safe-area-inset-top));
+  right:calc(14px + env(safe-area-inset-right));
+  z-index:1;
+  background:#ffffffe6;
+  color:var(--ink);
+  box-shadow:0 2px 10px #0004;
 }
 .lightbox-close {
   position:absolute;
@@ -1892,7 +1918,7 @@ body.modal-open {
   #lightbox-caption,#video-dialog-title {
     font-size:12px;
   }
-  #image-dialog,#video-dialog {
+  #video-dialog {
     padding-inline:12px;
   }
 }

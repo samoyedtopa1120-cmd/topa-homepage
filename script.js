@@ -229,11 +229,9 @@ if (typeof dialog.showModal === 'function') {
     });
   });
   dialog.querySelector('.lightbox-close').addEventListener('click', () => dialog.close());
+  // The picture fills the screen, so a click anywhere on it (or on the dark edges) closes it.
   dialog.addEventListener('click', (event) => {
-    if (event.target === dialog) {
-      const bounds = dialog.getBoundingClientRect();
-      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
-    }
+    if (event.target === dialog || event.target === dialogImage) dialog.close();
   });
   dialog.addEventListener('close', () => {
     document.body.classList.remove('modal-open');
