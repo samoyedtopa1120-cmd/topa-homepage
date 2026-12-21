@@ -2687,6 +2687,37 @@ body.modal-open {
   color:var(--deep);
   text-decoration:underline;
 }
+/* X handle, then small Twitch / YouTube buttons on the same line */
+.credit-links {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:4px 8px;
+  margin:3px 0 0;
+}
+.credit-list .credit-links .credit-link {
+  margin-top:0;
+}
+.credit-list .credit-link.is-icon {
+  justify-content:center;
+  width:26px;
+  height:26px;
+  border:1px solid var(--line);
+  border-radius:50%;
+  background:white;
+  transition:translate .3s var(--bounce),border-color .2s;
+}
+.credit-link.is-icon .icon {
+  width:15px;
+  height:15px;
+}
+.credit-link.is-twitch { color:#8a5cd6; }
+.credit-link.is-youtube { color:#e0524a; }
+.credit-list .credit-link.is-icon:hover {
+  translate:0 -2px;
+  border-color:currentColor;
+  text-decoration:none;
+}
 /* The old single-line credit layout (label and name inline) does not apply to the avatar rows. */
 .credit-list .credit-person>div>span,
 .credit-list .credit-person>div>strong {
