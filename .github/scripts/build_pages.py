@@ -1,4 +1,4 @@
-"""Assemble main at / and staging at /staging/ for one Pages deployment."""
+"""Assemble the main branch into the website published on GitHub Pages."""
 import argparse
 import hashlib
 import html
@@ -343,71 +343,42 @@ def render_hero_streams(document: str, streams) -> str:
     return document
 
 
-def build(main: Path, staging: Path, output: Path, songs=(), fanart=(), fanart_images: Path = None,
+def build(main: Path, output: Path, songs=(), fanart=(), fanart_images: Path = None,
           synced=None, x_status=None, shorts=(), streams=None) -> None:
     """synced: {"media": datetime, "fanart": datetime} for the sections whose data was fetched this time."""
     synced = synced or {}
-    for source in (main, staging):
-        for required in ('index.html', 'styles.css', 'assets'):
-            if not (source / required).exists():
-                raise ValueError(f'Missing required website file: {source / required}')
+    for required in ('index.html', 'styles.css', 'assets'):
+        if not (main / required).exists():
+            raise ValueError(f'Missing required website file: {main / required}')
 
-    def assemble(source: Path) -> str:
-        document = render_fanart(render_stats(render_shorts(render_videos(
-            version_assets((source / 'index.html').read_text(encoding='utf-8'), source), songs,
-        ), shorts)), fanart)
-        document = render_streams(document, streams)
-        document = link_x_handles(document, x_status)
-        for section_id, moment in synced.items():
-            document = sync_stamp(document, section_id, moment)
-        return document
-
-    main_html = assemble(main)
-    preview_html = assemble(staging)
-    if not re.search(r'</head\s*>', preview_html, re.I) or not re.search(r'<body\b[^>]*>', preview_html, re.I):
-        raise ValueError('staging/index.html must contain head and body elements')
-    preview_html = re.sub(
-        r'<meta\b(?=[^>]*\bname=[\"\']robots[\"\'])[^>]*>', '', preview_html, flags=re.I,
-    )
-    preview_html = re.sub(
-        r'</head\s*>', '<meta name="robots" content="noindex, nofollow" />\n</head>',
-        preview_html, count=1, flags=re.I,
-    )
-    preview_html = re.sub(r'<title>', '<title>[Staging] ', preview_html, count=1, flags=re.I)
-    # Keep the canonical URL pointing to the production page. Neither source branch is edited.
-    badge = (
-        '<aside aria-label="Staging 預覽版" style="position:fixed;bottom:16px;right:16px;'
-        'z-index:9999;padding:10px 16px;border:1px solid #287bb9;border-radius:24px;'
-        'background:#fff;color:#235c85;box-shadow:0 3px 16px #0002;'
-        'font:600 13px/1.5 sans-serif">Staging 預覽版 · '
-        '<a href="../" style="color:#235c85;text-decoration:underline">前往正式版</a></aside>'
-    )
-    preview_html = re.sub(r'(<body\b[^>]*>)', lambda m: m[1] + '\n' + badge, preview_html, count=1, flags=re.I)
+    document = render_fanart(render_stats(render_shorts(render_videos(
+        version_assets((main / 'index.html').read_text(encoding='utf-8'), main), songs,
+    ), shorts)), fanart)
+    document = render_streams(document, streams)
+    document = link_x_handles(document, x_status)
+    for section_id, moment in synced.items():
+        document = sync_stamp(document, section_id, moment)
 
     output.mkdir(parents=True, exist_ok=False)
-    for source, destination in ((main, output), (staging, output / 'staging')):
-        destination.mkdir(exist_ok=True)
-        # Publish website files only, excluding git history, workflows and editorial notes.
-        for file in source.iterdir():
-            if file.is_file() and (file.suffix in ('.html', '.css', '.js', '.ico') or file.name == 'robots.txt'):
-                shutil.copy2(file, destination / file.name)
-        shutil.copytree(source / 'assets', destination / 'assets')
-        # Extra standalone pages, each served from its own folder (e.g. /donate/).
-        for page in PAGES:
-            if (source / page / 'index.html').is_file():
-                shutil.copytree(source / page, destination / page)
-        # Images downloaded from the Discord fan-art channel.
-        if fanart and fanart_images and fanart_images.is_dir():
-            shutil.copytree(fanart_images, destination / FANART_IMAGES, dirs_exist_ok=True)
-    (output / 'index.html').write_text(main_html, encoding='utf-8')
-    (output / 'staging/index.html').write_text(preview_html, encoding='utf-8')
+    # Publish website files only, excluding git history, workflows and editorial notes.
+    for file in main.iterdir():
+        if file.is_file() and (file.suffix in ('.html', '.css', '.js', '.ico') or file.name == 'robots.txt'):
+            shutil.copy2(file, output / file.name)
+    shutil.copytree(main / 'assets', output / 'assets')
+    # Extra standalone pages, each served from its own folder (e.g. /donate/).
+    for page in PAGES:
+        if (main / page / 'index.html').is_file():
+            shutil.copytree(main / page, output / page)
+    # Images downloaded from the Discord fan-art channel.
+    if fanart and fanart_images and fanart_images.is_dir():
+        shutil.copytree(fanart_images, output / FANART_IMAGES, dirs_exist_ok=True)
+    (output / 'index.html').write_text(document, encoding='utf-8')
     (output / '.nojekyll').touch()
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('main', type=Path)
-    parser.add_argument('staging', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--videos', type=Path, help='videos.json from fetch_videos.py (optional)')
     parser.add_argument('--shorts', type=Path, help='shorts.json from fetch_videos.py (optional)')
@@ -448,7 +419,7 @@ if __name__ == '__main__':
         print('Last streams: ' + ', '.join(f'{name} {item["started"]}' for name, item in streams.items()) + '.')
     else:
         print('No stream times: the "最後開台" lines stay hidden.')
-    build(args.main, args.staging, args.output, songs, fanart, args.fanart_images, synced, x_status, shorts, streams)
+    build(args.main, args.output, songs, fanart, args.fanart_images, synced, x_status, shorts, streams)
     # Published so the next run can start from them (streams.json keeps the recorded Twitch time).
     data = args.output / 'data'
     for path in (args.streams, args.x_handles):

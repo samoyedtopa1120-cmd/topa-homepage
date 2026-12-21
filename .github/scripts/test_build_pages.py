@@ -1,4 +1,4 @@
-"""Check that deployment cannot mix the production and preview sites."""
+"""Check how the website is assembled for deployment."""
 import re
 import subprocess
 import sys
@@ -10,45 +10,32 @@ SCRIPT = Path(__file__).with_name('build_pages.py')
 
 
 class BuildPagesTests(unittest.TestCase):
-    def test_separate_sites_and_preview_only_metadata(self):
+    def test_publishes_website_files_only(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            for branch in ('main', 'staging'):
-                source = root / branch
-                (source / 'assets').mkdir(parents=True)
-                (source / 'assets/avatar.jpg').write_bytes(branch.encode())
-                (source / 'index.html').write_text(
-                    '<html><head><title>Topa</title></head><body>'
-                    f'{branch}<img src="./assets/avatar.jpg"></body></html>'
-                )
-                (source / 'styles.css').write_text(f'/* {branch} */')
-                (source / 'private-notes.md').write_text('not a website asset')
-            (root / 'staging/script.js').write_text('// preview interaction')
-            (root / 'main/donate').mkdir()
-            (root / 'main/donate/index.html').write_text('<html>donate</html>')
-            result = subprocess.run(
-                [sys.executable, str(SCRIPT), str(root / 'main'),
-                 str(root / 'staging'), str(root / 'site')],
-                capture_output=True, text=True,
-            )
+            source = root / 'main'
+            (source / 'assets').mkdir(parents=True)
+            (source / 'assets/avatar.jpg').write_bytes(b'main')
+            (source / 'index.html').write_text(
+                '<html><head><title>Topa</title></head><body><img src="./assets/avatar.jpg"></body></html>')
+            (source / 'styles.css').write_text('/* main */')
+            (source / 'script.js').write_text('// interaction')
+            (source / 'private-notes.md').write_text('not a website asset')
+            (source / 'donate').mkdir()
+            (source / 'donate/index.html').write_text('<html>donate</html>')
+            result = subprocess.run([sys.executable, str(SCRIPT), str(source), str(root / 'site')],
+                                    capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             site = root / 'site'
-            self.assertEqual((site / 'index.html').read_bytes(), (root / 'main/index.html').read_bytes())
+            self.assertEqual((site / 'index.html').read_bytes(), (source / 'index.html').read_bytes())
             self.assertEqual((site / 'assets/avatar.jpg').read_bytes(), b'main')
-            self.assertEqual((site / 'staging/assets/avatar.jpg').read_bytes(), b'staging')
-            self.assertTrue((site / 'staging/script.js').exists())
-            self.assertFalse((site / 'script.js').exists())
+            self.assertTrue((site / 'script.js').exists())
+            self.assertTrue((site / '.nojekyll').exists())
             self.assertFalse((site / 'private-notes.md').exists())
+            self.assertFalse((site / 'staging').exists())
             self.assertEqual((site / 'donate/index.html').read_text(), '<html>donate</html>')
-            self.assertFalse((site / 'staging/donate').exists())
-            preview = (site / 'staging/index.html').read_text()
-            self.assertIn('noindex', preview)
-            self.assertIn('Staging 預覽版', preview)
-            self.assertIn('href="../"', preview)
-            self.assertIn('<title>[Staging] Topa</title>', preview)
-            self.assertEqual((root / 'staging/index.html').read_text().count('noindex'), 0)
 
-    def test_asset_urls_change_with_content_and_keep_branches_separate(self):
+    def test_asset_urls_change_with_content(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             original_html = (
@@ -57,31 +44,24 @@ class BuildPagesTests(unittest.TestCase):
                 '<script src="./script.js" defer></script>'
                 '</head><body>Topa</body></html>'
             )
-            for branch in ('main', 'staging'):
-                source = root / branch
-                (source / 'assets').mkdir(parents=True)
-                (source / 'index.html').write_text(original_html)
-                (source / 'styles.css').write_text(f'/* {branch} */')
-                (source / 'script.js').write_text('// same script')
+            source = root / 'main'
+            (source / 'assets').mkdir(parents=True)
+            (source / 'index.html').write_text(original_html)
+            (source / 'styles.css').write_text('/* main */')
+            (source / 'script.js').write_text('// same script')
             def assemble(name):
-                subprocess.run(
-                    [sys.executable, str(SCRIPT), str(root / 'main'),
-                     str(root / 'staging'), str(root / name)], check=True,
-                )
-                return [(root / name / path).read_text()
-                        for path in ('index.html', 'staging/index.html')]
+                subprocess.run([sys.executable, str(SCRIPT), str(source), str(root / name)], check=True,
+                               capture_output=True)
+                return (root / name / 'index.html').read_text()
             first = assemble('first')
             pattern = r'href="(\./styles\.css\?v=[a-f0-9]{12})"'
-            first_urls = [re.search(pattern, page) for page in first]
-            self.assertTrue(all(first_urls), 'Every branch needs a content-versioned CSS URL')
-            self.assertNotEqual(first_urls[0][1], first_urls[1][1])
-            self.assertRegex(first[0], r'src="\./script\.js\?v=[a-f0-9]{12}"')
+            first_url = re.search(pattern, first)
+            self.assertTrue(first_url, 'The page needs a content-versioned CSS URL')
+            self.assertRegex(first, r'src="\./script\.js\?v=[a-f0-9]{12}"')
             self.assertEqual(assemble('same'), first, 'Unchanged files must keep stable URLs')
-            (root / 'main/styles.css').write_text('/* new production style */')
-            changed = assemble('changed')
-            self.assertNotEqual(re.search(pattern, changed[0])[1], first_urls[0][1])
-            self.assertEqual(changed[1], first[1], 'Production changes must not alter preview URLs')
-            self.assertEqual((root / 'main/index.html').read_text(), original_html)
+            (source / 'styles.css').write_text('/* new production style */')
+            self.assertNotEqual(re.search(pattern, assemble('changed'))[1], first_url[1])
+            self.assertEqual((source / 'index.html').read_text(), original_html)
 
     def test_youtube_titles_become_cards(self):
         sys.path.insert(0, str(SCRIPT.parent))
@@ -113,12 +93,11 @@ class BuildPagesTests(unittest.TestCase):
         self.assertEqual(render_videos(page, []), page, 'No synced list keeps the written cards')
         self.assertEqual(render_videos('<p>no markers</p>', songs), '<p>no markers</p>')
 
-    def test_missing_branch_fails_before_creating_output(self):
+    def test_missing_files_fail_before_creating_output(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             result = subprocess.run(
-                [sys.executable, str(SCRIPT), str(root / 'main'),
-                 str(root / 'missing'), str(root / 'site')],
+                [sys.executable, str(SCRIPT), str(root / 'main'), str(root / 'site')],
                 capture_output=True, text=True,
             )
             self.assertNotEqual(result.returncode, 0)

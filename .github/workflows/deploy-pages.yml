@@ -1,8 +1,8 @@
-name: Deploy main and staging to Pages
+name: Deploy main to Pages
 
 on:
   push:
-    branches: [main, staging]
+    branches: [main]
   # Daily at 06:00 Taiwan time: pick up new covers and original songs from YouTube, new fan art from Discord,
   # and the last YouTube / Twitch stream time.
   # Every 30 minutes (:10 and :40, away from the busy top of the hour): see whether Topa is live on Twitch.
@@ -16,7 +16,7 @@ on:
 permissions:
   contents: read
 
-# Always publish both branches together. Do not interrupt a deployment in progress.
+# Do not interrupt a deployment in progress.
 concurrency:
   group: github-pages
   cancel-in-progress: false
@@ -40,13 +40,6 @@ jobs:
         with:
           ref: main
           path: sources/main
-          persist-credentials: false
-
-      - name: Check out latest preview branch
-        uses: actions/checkout@v6
-        with:
-          ref: staging
-          path: sources/staging
           persist-credentials: false
 
       - name: Configure Pages
@@ -112,11 +105,11 @@ jobs:
         if: steps.publish.outputs.publish == 'true' && github.event.schedule != '10,40 * * * *'
         # Handles whose account X reports as gone are left unlinked. If this check fails, every handle stays linked.
         continue-on-error: true
-        run: python3 -B .github/scripts/check_x_handles.py x-handles.json sources/main/index.html sources/staging/index.html --fanart fanart.json
+        run: python3 -B .github/scripts/check_x_handles.py x-handles.json sources/main/index.html --fanart fanart.json
 
       - name: Assemble both websites
         if: steps.publish.outputs.publish == 'true'
-        run: python3 -B .github/scripts/build_pages.py sources/main sources/staging _site --videos videos.json --shorts shorts.json --fanart fanart.json --fanart-images fanart-images --x-handles x-handles.json --streams streams.json
+        run: python3 -B .github/scripts/build_pages.py sources/main _site --videos videos.json --shorts shorts.json --fanart fanart.json --fanart-images fanart-images --x-handles x-handles.json --streams streams.json
 
       - name: Upload combined website
         if: steps.publish.outputs.publish == 'true'

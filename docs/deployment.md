@@ -1,19 +1,12 @@
-# 正式版與預覽版部署
+# 部署
 
-| 分支 | 公開網址 |
-| --- | --- |
-| main | https://samoyedtopa1120-cmd.github.io/topa-homepage/ |
-| staging | https://samoyedtopa1120-cmd.github.io/topa-homepage/staging/ |
+網站網址：https://samoyedtopa1120-cmd.github.io/topa-homepage/
 
-推送到任一分支會觸發 `.github/workflows/deploy-pages.yml`。也可以在 GitHub Actions 的「Deploy main and staging to Pages」手動執行 Run workflow。
+推送到 main 會觸發 `.github/workflows/deploy-pages.yml`，也可以在 GitHub Actions 的「Deploy main to Pages」手動執行 Run workflow。每次執行會取得 main 當時的最新版本，測試通過後部署。部署使用同一個 concurrency group，進行中的部署不會被中斷。
 
-每次執行會取得兩個分支當時的最新版本，將 main 放在網站根目錄、staging 放在 staging/，測試通過後一起部署。部署使用同一個 concurrency group，進行中的部署不會被中斷。若短時間內多次推送，最後執行的工作會重新取得兩個分支的最新內容。
+GitHub Pages 的 Source 設定為 GitHub Actions。若 Source 還是「Deploy from a branch」，推送時會同時觸發舊的 pages-build-deployment，後完成的那一個會覆蓋網站，所以必須維持 GitHub Actions。
 
-GitHub Pages 的 Source 設定為 GitHub Actions。github-pages 環境允許 main、staging 分支部署。這兩個分支都需保留工作流程與 `.github/scripts/`。
-
-預覽版只在部署產物中加上「Staging 預覽版」標記、連到正式版的入口、頁面標題前綴及 robots noindex。原始 index.html 不會被修改，正式版不會帶上這些內容。預覽網址是公開的，noindex 只是搜尋引擎索引設定。
-
-僅發布 HTML、CSS、JavaScript、ICO、robots.txt 和 assets/；Git 記錄、工作流程、內容摘錄與編輯文件不會被放入部署產物。新增其他素材目錄時，需一併更新 `.github/scripts/build_pages.py`。
+僅發布 HTML、CSS、JavaScript、ICO、robots.txt、assets/ 和 donate/；Git 記錄、工作流程、內容摘錄與編輯文件不會被放入部署產物。新增其他素材目錄時，需一併更新 `.github/scripts/build_pages.py`。
 
 本地執行打包測試：
 
@@ -21,13 +14,9 @@ GitHub Pages 的 Source 設定為 GitHub Actions。github-pages 環境允許 mai
 python3 -B .github/scripts/test_build_pages.py
 ```
 
-要讓預覽版成為正式版，將網站改動合併到 main 即可。部署設定本身不會將 staging 的網頁內容合併進 main。
-
 ## 避免改版時混用舊快取
 
-打包程式會為 styles.css 和 script.js 加上各自內容的 SHA-256 前 12 碼，例如 styles.css?v=c8faafeb53ed。檔案內容改變，瀏覽器便會請求新 URL；兩個分支分別計算。這只改變部署產物中的引用，不改動版面或資源內容。
-
-如果 Pages Source 還是「Deploy from a branch」，合併 main 時會同時觸發舊的 pages-build-deployment 和雙版本 Actions。後完成的舊部署會覆蓋完整網站，造成 /staging/ 消失。倉庫擁有者必須將 Source 改成 GitHub Actions；重新執行雙版本 Actions 只能暫時恢復預覽站，不能取代這項設定。
+打包程式會為 styles.css、script.js、i18n.js 和 motion.js 加上各自內容的 SHA-256 前 12 碼，例如 styles.css?v=c8faafeb53ed。檔案內容改變，瀏覽器便會請求新 URL。這只改變部署產物中的引用，不改動版面或資源內容。
 
 ## YouTube 翻唱與原創曲每日同步
 
@@ -73,7 +62,7 @@ API 金鑰存放在倉庫的 Settings → Secrets and variables → Actions，�
    gh secret set TWITCH_CLIENT_SECRET
    ```
    也可以到 GitHub 倉庫的 **Settings → Secrets and variables → Actions → Secrets** 手動新增。
-4. 到 **Actions → Deploy main and staging to Pages → Run workflow** 手動跑一次，在「Find when Topa last went live on YouTube and Twitch」步驟的紀錄確認兩個平台的時間。
+4. 到 **Actions → Deploy main to Pages → Run workflow** 手動跑一次，在「Find when Topa last went live on YouTube and Twitch」步驟的紀錄確認兩個平台的時間。
 
 ## Discord 二創頻道每日同步
 
@@ -106,7 +95,7 @@ API 金鑰存放在倉庫的 Settings → Secrets and variables → Actions，�
 4. 在終端機執行 `.github/scripts/setup-discord.sh`（需要已登入的 GitHub CLI），依提示貼上 token 與 ID，程式會先向 Discord 確認 token 有效再存進 GitHub；token 輸入時不顯示、不留在歷史紀錄。也可以手動到 GitHub 倉庫的 **Settings → Secrets and variables → Actions**：
    - **Secrets** 新增 `DISCORD_BOT_TOKEN`（bot token）。
    - **Variables** 新增 `DISCORD_FANART_CHANNEL_ID`（頻道 ID）與 `DISCORD_FANART_AUTHOR_IDS`（多帕的使用者 ID，只採用多帕發的訊息；有多位可用逗號分隔）。
-5. 到 **Actions → Deploy main and staging to Pages → Run workflow** 手動跑一次，在「Fetch new fan art from the Discord channel」步驟的紀錄確認讀到幾則新作品。
+5. 到 **Actions → Deploy main to Pages → Run workflow** 手動跑一次，在「Fetch new fan art from the Discord channel」步驟的紀錄確認讀到幾則新作品。
 
 ## 二創作者的 X 連結
 
