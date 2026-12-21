@@ -2711,6 +2711,8 @@ body.modal-open {
   width:15px;
   height:15px;
 }
+.credit-link.is-x { color:#2f4a5e; }
+.credit-link.is-instagram { color:#c13584; }
 .credit-link.is-twitch { color:#8a5cd6; }
 .credit-link.is-youtube { color:#e0524a; }
 .credit-list .credit-link.is-icon:hover {
